@@ -20,19 +20,27 @@ What to enter in Microsoft Partner Center when submitting the extension, and how
 | Logo (300 × 300) | `store/logo-300.png` |
 | Small promotional tile (440 × 280) | `store/tile-440x280.png` |
 | Screenshots (1280 × 800) | Still to make. Take them from the archive page with made-up chats (as in the tests: *Project Alpha*, *Alice Andersen*, *Bob Brown*), never from real chats: the archive page's chat list, a conversation's messages, the popup over a Teams tab with **Save a file** open, and the save page. |
-| Search terms | Teams chat export · Teams chat backup · chat archive · chat history · save chat as PDF · Teams Web · JSON export |
+| Search terms | Teams chat export · Teams chat with images · Teams chat backup · save Teams chat as PDF · Teams chat history · chat archive · Teams Web |
 
 ### Description
 
-> Teams Chat Scraper saves the Microsoft Teams chats you open in Teams Web to your own browser, so you keep a copy you can read, search and save as a file.
+> Teams Chat Scraper saves the Microsoft Teams chats you open in Teams Web to your own browser, with the pictures in them, so you keep a complete copy you can read, search and save as a file.
 >
-> Open a chat in Teams Web, click the extension and choose what to capture: new messages since the last update, the last day, week or month, everything from a date, or the full history. Teams Chat Scraper reads the messages Teams shows you and scrolls the chat back like you would, so Teams loads older ones. It keeps text, senders, times, replies, mentions, links, attachment names and links, reactions, edits and the pictures shown in messages. When the capture ends it can save a file: a PDF, plain text, JSON, or a ZIP package for knowledge systems.
+> **Pictures included.** Screenshots, photos and diagrams people post in a chat are saved with the messages that show them, not left behind as broken links. They appear in place on the archive page, in the PDF and in the ZIP package, and a picture posted several times is stored once.
 >
-> On the archive page you can browse your chats and their messages, see which ones are complete, merge entries of the same chat, and save a chat as a file again. Back up now saves every chat in one ZIP package, which Import restores.
+> **The whole history, not only what is on screen.** Choose new messages since the last update, the last 24 hours, 7 or 30 days, everything from a date, or the full history. The extension scrolls the chat back as you would, so Teams loads older messages, and captures each one once.
 >
-> Your sign-in stays as it is: Teams Chat Scraper needs no Microsoft Graph API, no app registration and no admin consent. It reads only what Teams already shows your account. It never reads passwords, tokens or cookies, never calls Teams or Microsoft APIs, and never changes anything in Teams.
+> **Long chats finish.** A capture of thousands of messages can run for hours: it keeps the computer awake while it runs, waits for a slow Teams to load older messages instead of stopping early, and goes back for messages it passed when the chat jumps elsewhere (a search result, a quoted message). If it is interrupted, Resume continues where it stopped, passing what is already archived quickly.
 >
-> Everything stays in your browser profile. There is no server, no account and no analytics. Removing the extension deletes the archive, so back it up first.
+> **Everything a message holds.** Text with its paragraphs and links, sender and exact time, replies and the message they quote, mentions, reactions, attachment names and links, and edits with the earlier versions kept.
+>
+> **Files for people and for knowledge systems.** Save a chat as a PDF, plain text, JSON, or a ZIP package with a Markdown transcript, one record per message and the pictures as files, ready to load into a knowledge base or an AI assistant. Updates add only new messages, and every message keeps the same id, so nothing is stored twice.
+>
+> **An archive page.** Browse and search your chats and their messages, see which ones are complete or have gaps, merge two entries of the same chat, and save any chat again. Back up now saves every chat in one ZIP package, which Import restores.
+>
+> **Your sign-in stays as it is.** No Microsoft Graph API, no app registration and no admin consent. It reads only what Teams already shows your account. It never reads passwords, tokens or cookies, never calls Teams or Microsoft APIs, and never changes anything in Teams.
+>
+> **Everything stays on your computer.** There is no server, no account and no analytics. Removing the extension deletes the archive, so back it up first.
 >
 > Teams Chat Scraper works with Teams Web in Edge, not with the Teams desktop app. It reads Teams' page as displayed, so a Teams update can need a selector change before capture works again; Settings → Advanced takes one without an update of the extension.
 >
