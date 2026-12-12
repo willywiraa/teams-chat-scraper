@@ -19,8 +19,11 @@ What to enter in Microsoft Partner Center when submitting the extension, and how
 | Privacy policy URL | The public address of [PRIVACY.md](PRIVACY.md), for example `https://github.com/willywiraa/teams-chat-scraper/blob/main/docs/PRIVACY.md`. That address works only while the repository is public; otherwise publish the policy somewhere public and use that address. |
 | Logo (300 × 300) | `store/logo-300.png` |
 | Small promotional tile (440 × 280) | `store/tile-440x280.png` |
-| Screenshots (1280 × 800) | Still to make. Take them from the archive page with made-up chats (as in the tests: *Project Alpha*, *Alice Andersen*, *Bob Brown*), never from real chats: the archive page's chat list, a conversation's messages, the popup over a Teams tab with **Save a file** open, and the save page. |
+| Screenshots (1280 × 800) | `store/screenshot-1-pictures.png` to `store/screenshot-5-archive.png`, in that order: pictures in a chat, a capture running, Resume, the PDF, the archive's chat list. |
+| Large promotional tile (1400 × 560) | `store/tile-1400x560.png` |
 | Search terms | Teams chat export · Teams chat with images · Teams chat backup · save Teams chat as PDF · Teams chat history · chat archive · Teams Web |
+
+The screenshots and the large tile are the extension's real pages, filled with made-up chats (every name, message and picture in them is invented) and photographed by `npm run store-images` in Edge without a window. Run it again after a change to the pages; it writes the six files above. The logo and the small tile come from `npm run icons`.
 
 ### Description
 

@@ -1,0 +1,130 @@
+/*
+ * Stands in for the browser's extension APIs when the extension's pages are served for the store
+ * screenshots (npm run store-images). Loaded before the page's own scripts. The address chooses
+ * what the popup's Teams tab reports (?scene=capture or ?scene=resume) and a zoom (?zoom=1.25).
+ * The chats named here are the made-up ones of scripts/store/harness.ts.
+ */
+(() => {
+  const params = new URLSearchParams(location.search);
+  const zoom = Number(params.get('zoom'));
+  if (zoom > 0) document.documentElement.style.zoom = String(zoom);
+
+  // Dates and numbers in British English whatever the computer's region (?locale= changes it):
+  // the pages format with the browser's default locale.
+  const locale = params.get('locale') ?? 'en-GB';
+  const withLocale = (method) => function (locales, ...rest) { return method.call(this, locales ?? locale, ...rest); };
+  Number.prototype.toLocaleString = withLocale(Number.prototype.toLocaleString);
+  for (const name of ['toLocaleString', 'toLocaleDateString', 'toLocaleTimeString']) Date.prototype[name] = withLocale(Date.prototype[name]);
+  String.prototype.localeCompare = (() => {
+    const compare = String.prototype.localeCompare;
+    return function (other, locales, options) { return compare.call(this, other, locales ?? locale, options); };
+  })();
+  Object.defineProperty(Navigator.prototype, 'language', { get: () => locale });
+  Object.defineProperty(Navigator.prototype, 'languages', { get: () => [locale] });
+  for (const name of ['DateTimeFormat', 'NumberFormat', 'RelativeTimeFormat', 'PluralRules', 'ListFormat', 'Collator']) {
+    Intl[name] = new Proxy(Intl[name], {
+      construct: (target, [locales, options]) => new target(locales ?? locale, options),
+      apply: (target, thisArg, [locales, options]) => target.call(thisArg, locales ?? locale, options),
+    });
+  }
+
+  const chat = (id, title, type) => ({
+    conversationKey: `teams:19:${id}@thread.v2`,
+    threadId: `19:${id}@thread.v2`,
+    title,
+    type,
+    keySource: 'dom',
+    typeSource: 'thread-id',
+  });
+  const stores = chat('store-operations-a8f2', 'Store operations', 'group');
+  const alpha = chat('project-alpha-9b27', 'Project Alpha', 'group');
+  const full = { images: true, attachments: true, replies: true, reactions: true, systemMessages: true, editHistory: true };
+
+  const counters = (values) => ({
+    passes: 0, uniqueSeen: 0, inserted: 0, updated: 0, unchanged: 0, reobserved: 0, seekPasses: 0,
+    gapsDetected: 0, gapsUnrecovered: 0, oldestSortKey: null, newestSortKey: null, imagesSaved: 0, imagesFailed: 0,
+    ...values,
+  });
+
+  const scenes = {
+    capture: () => ({
+      state: 'running',
+      conversation: stores,
+      conversationError: null,
+      visibleMessages: null,
+      evidence: null,
+      session: {
+        sessionId: 'store-live',
+        mode: 'full',
+        rescan: false,
+        captureFrom: null,
+        save: { format: 'pdf', content: full },
+        startedAt: new Date(Date.now() - (1 * 3600 + 42 * 60) * 1000).toISOString(),
+        conversation: stores,
+      },
+      progress: {
+        phase: 'running',
+        counters: counters({ passes: 1284, uniqueSeen: 6915, inserted: 6915, gapsDetected: 3, imagesSaved: 1042 }),
+        lastPassMessages: 9,
+        inCoveredRange: false,
+        waitingForOlder: false,
+        fillingGap: false,
+        stepRatio: 0.8,
+        oldestReached: new Date(2025, 4, 21, 8, 14).toISOString(),
+        newestReached: new Date(2026, 11, 12, 9, 40).toISOString(),
+        warnings: [],
+      },
+      lastResult: null,
+    }),
+    resume: () => ({
+      state: 'idle',
+      conversation: alpha,
+      conversationError: null,
+      visibleMessages: 34,
+      evidence: null,
+      session: null,
+      progress: null,
+      lastResult: null,
+    }),
+  };
+  const scene = scenes[params.get('scene')] ?? scenes.resume;
+
+  const local = {};
+  const pick = (keys) => {
+    if (keys === null || keys === undefined) return { ...local };
+    const list = typeof keys === 'string' ? [keys] : Array.isArray(keys) ? keys : Object.keys(keys);
+    const out = {};
+    for (const key of list) if (key in local) out[key] = local[key];
+    return out;
+  };
+  const listener = { addListener() {}, removeListener() {} };
+
+  window.chrome = {
+    runtime: {
+      id: 'store-screenshots',
+      getURL: (path) => new URL(path, `${location.origin}/`).href,
+      getManifest: () => ({ name: 'Teams Chat Scraper', version: params.get('version') ?? '1.11.7' }),
+      openOptionsPage: async () => undefined,
+      sendMessage: async () => ({ ok: false, error: 'Not available in a screenshot.' }),
+      onMessage: listener,
+      lastError: undefined,
+    },
+    storage: {
+      local: {
+        get: async (keys) => pick(keys),
+        set: async (values) => void Object.assign(local, values),
+        remove: async () => undefined,
+      },
+      onChanged: listener,
+    },
+    tabs: {
+      query: async () => [{ id: 7, windowId: 1, active: true, url: 'https://teams.microsoft.com/v2/' }],
+      sendMessage: async (_tabId, command) => (command?.type === 'content/status' ? { ok: true, data: scene() } : { ok: true, data: { accepted: false } }),
+      create: async () => ({ id: 8 }),
+      onActivated: listener,
+      onUpdated: listener,
+    },
+    scripting: { executeScript: async () => [] },
+    sidePanel: { open: async () => undefined },
+  };
+})();

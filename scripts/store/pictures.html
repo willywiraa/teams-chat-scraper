@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Chat pictures for the store screenshots</title>
+<!--
+  The pictures people share in the made-up "Design review" chat of the store screenshots: a page
+  layout, a chart, an error dialog and a flow diagram, drawn here and photographed one by one by
+  scripts/store-images.mjs. The shop, the people and the numbers are invented.
+-->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ffffff; font-family: "Segoe UI", system-ui, sans-serif; color: #24292f; }
+  section { position: relative; overflow: hidden; margin: 0 0 40px; }
+
+  /* A shop's checkout page, as a design export. */
+  #checkout { width: 880px; height: 470px; background: #faf8f5; }
+  .shop-bar { height: 56px; background: #ffffff; border-bottom: 1px solid #e7e2da; display: flex; align-items: center; padding: 0 32px; gap: 12px; }
+  .shop-logo { width: 26px; height: 26px; border-radius: 50%; background: #0f766e; }
+  .shop-name { font-weight: 600; font-size: 17px; }
+  .shop-secure { margin-left: auto; font-size: 13px; color: #6b6259; }
+  .steps { display: flex; gap: 28px; padding: 22px 32px 0; font-size: 14px; color: #8a8178; }
+  .steps span::before { content: attr(data-n); display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 8px; border-radius: 50%; border: 1.5px solid #c9c1b6; font-size: 12px; }
+  .steps .done { color: #0f766e; }
+  .steps .done::before { content: "✓"; border-color: #0f766e; background: #0f766e; color: #fff; }
+  .steps .now { color: #24292f; font-weight: 600; }
+  .steps .now::before { border-color: #24292f; }
+  .checkout-body { display: grid; grid-template-columns: 1fr 280px; gap: 28px; padding: 22px 32px; }
+  .form h2, .summary h2 { margin: 0 0 14px; font-size: 18px; font-weight: 600; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 13px; color: #5d554d; margin-bottom: 5px; }
+  .field div { height: 38px; border: 1px solid #cfc7bc; border-radius: 6px; background: #fff; padding: 9px 12px; font-size: 14px; color: #9a9188; }
+  .pair { display: grid; grid-template-columns: 140px 1fr; gap: 12px; }
+  .continue { margin-top: 6px; display: inline-block; background: #0f766e; color: #fff; font-weight: 600; font-size: 14px; padding: 10px 22px; border-radius: 6px; }
+  .summary { background: #fff; border: 1px solid #e7e2da; border-radius: 10px; padding: 18px; font-size: 14px; }
+  .line { display: flex; justify-content: space-between; padding: 6px 0; color: #4a433c; }
+  .line.total { border-top: 1px solid #e7e2da; margin-top: 8px; padding-top: 12px; font-weight: 600; color: #24292f; }
+  .thumbs { display: flex; gap: 8px; margin: 4px 0 10px; }
+  .thumbs i { width: 52px; height: 52px; border-radius: 8px; background: #e9e2d8; }
+  .thumbs i:nth-child(2) { background: #d9e6e3; }
+  .thumbs i:nth-child(3) { background: #efe0d4; }
+
+  /* A chart pasted from a spreadsheet. */
+  #orders { width: 880px; height: 520px; background: #ffffff; padding: 28px 36px; }
+  #orders h3 { margin: 0; font-size: 20px; font-weight: 600; }
+  #orders p { margin: 4px 0 0; font-size: 13px; color: #6a737d; }
+
+  /* An error dialog on the shop's payment page. */
+  #error { width: 760px; height: 440px; background: #eef0f3; display: grid; place-items: center; }
+  .dialog { width: 520px; background: #fff; border-radius: 12px; border: 1px solid #d5d9de; padding: 28px 30px; }
+  .dialog-head { display: flex; align-items: center; gap: 14px; }
+  .dialog-icon { width: 36px; height: 36px; border-radius: 50%; background: #c0392b; color: #fff; font-weight: 700; font-size: 22px; display: grid; place-items: center; }
+  .dialog h3 { margin: 0; font-size: 20px; font-weight: 600; }
+  .dialog p { margin: 14px 0 0; font-size: 15px; line-height: 1.5; color: #444c56; }
+  .dialog .code { margin-top: 10px; font-size: 13px; color: #6a737d; font-family: Consolas, monospace; }
+  .dialog-buttons { display: flex; gap: 10px; margin-top: 22px; }
+  .dialog-buttons span { padding: 10px 18px; border-radius: 6px; font-size: 14px; font-weight: 600; border: 1px solid #b8bec5; }
+  .dialog-buttons .main { background: #24292f; color: #fff; border-color: #24292f; }
+
+  /* A flow diagram from a diagram editor. */
+  #flow { width: 920px; height: 400px; background: #ffffff; }
+</style>
+</head>
+<body>
+
+<section id="checkout" data-picture="checkout-layout.png">
+  <div class="shop-bar"><span class="shop-logo"></span><span class="shop-name">Linden Market</span><span class="shop-secure">Secure checkout</span></div>
+  <div class="steps"><span class="done" data-n="1">Cart</span><span class="now" data-n="2">Address</span><span data-n="3">Delivery</span><span data-n="4">Payment</span></div>
+  <div class="checkout-body">
+    <div class="form">
+      <h2>Where should we deliver?</h2>
+      <div class="field"><label>Full name</label><div>First and last name</div></div>
+      <div class="field"><label>Street and house number</label><div>For example Harbour Street 12</div></div>
+      <div class="pair">
+        <div class="field"><label>Postcode</label><div>1234 AB</div></div>
+        <div class="field"><label>City</label><div>City</div></div>
+      </div>
+      <span class="continue">Continue to delivery</span>
+    </div>
+    <div class="summary">
+      <h2>Your order</h2>
+      <div class="thumbs"><i></i><i></i><i></i></div>
+      <div class="line"><span>3 items</span><span>€ 84.70</span></div>
+      <div class="line"><span>Delivery</span><span>from € 3.95</span></div>
+      <div class="line total"><span>Total</span><span>€ 88.65</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="orders" data-picture="orders-week-49.png">
+  <h3>Orders per day, week 49</h3>
+  <p>Web shop, all regions</p>
+  <svg width="808" height="400" viewBox="0 0 808 400" font-family="Segoe UI, sans-serif" font-size="13" fill="#57606a">
+    <g stroke="#e6e8eb">
+      <line x1="60" y1="40" x2="800" y2="40" /><line x1="60" y1="110" x2="800" y2="110" /><line x1="60" y1="180" x2="800" y2="180" />
+      <line x1="60" y1="250" x2="800" y2="250" /><line x1="60" y1="320" x2="800" y2="320" />
+    </g>
+    <g text-anchor="end"><text x="50" y="44">1,600</text><text x="50" y="114">1,200</text><text x="50" y="184">800</text><text x="50" y="254">400</text><text x="50" y="324">0</text></g>
+    <g id="bars"></g>
+    <g text-anchor="middle" id="days"></g>
+  </svg>
+</section>
+
+<section id="error" data-picture="payment-error.png">
+  <div class="dialog">
+    <div class="dialog-head"><span class="dialog-icon">!</span><h3>Payment could not be completed</h3></div>
+    <p>The payment service did not respond in time. Your card has not been charged, and the items are still in your cart.</p>
+    <div class="code">Error 504 · checkout/payment · 4 Dec 2026, 14:07</div>
+    <div class="dialog-buttons"><span class="main">Try again</span><span>Choose another method</span></div>
+  </div>
+</section>
+
+<section id="flow" data-picture="checkout-flow.png">
+  <svg width="920" height="400" viewBox="0 0 920 400" font-family="Segoe UI, sans-serif">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3b4148" /></marker>
+    </defs>
+    <text x="40" y="48" font-size="20" font-weight="600" fill="#24292f">Checkout flow, version 3</text>
+    <text x="40" y="72" font-size="13" fill="#6a737d">After the review of 4 December</text>
+    <g font-size="15" text-anchor="middle" fill="#24292f">
+      <rect x="40" y="130" width="130" height="56" rx="8" fill="#fff8e1" stroke="#c9a227" stroke-width="1.5" /><text x="105" y="163">Cart</text>
+      <rect x="215" y="130" width="130" height="56" rx="8" fill="#fff8e1" stroke="#c9a227" stroke-width="1.5" /><text x="280" y="163">Address</text>
+      <rect x="390" y="130" width="130" height="56" rx="8" fill="#e8f4fd" stroke="#3d8bd4" stroke-width="1.5" /><text x="455" y="157">Delivery</text><text x="455" y="176" font-size="12" fill="#57606a">moved before payment</text>
+      <rect x="565" y="130" width="130" height="56" rx="8" fill="#fff8e1" stroke="#c9a227" stroke-width="1.5" /><text x="630" y="163">Payment</text>
+      <rect x="740" y="130" width="140" height="56" rx="8" fill="#e6f4ea" stroke="#2f8a45" stroke-width="1.5" /><text x="810" y="163">Confirmation</text>
+      <rect x="555" y="300" width="150" height="56" rx="8" fill="#fdecea" stroke="#c0392b" stroke-width="1.5" /><text x="630" y="325">Show the error,</text><text x="630" y="343">keep the cart</text>
+    </g>
+    <g stroke="#3b4148" stroke-width="1.6" fill="none" marker-end="url(#arrow)">
+      <line x1="170" y1="158" x2="213" y2="158" /><line x1="345" y1="158" x2="388" y2="158" /><line x1="520" y1="158" x2="563" y2="158" /><line x1="695" y1="158" x2="738" y2="158" />
+      <path d="M 610 186 C 590 232, 670 232, 650 188" stroke-dasharray="5 4" />
+      <line x1="630" y1="240" x2="630" y2="298" />
+    </g>
+    <g font-size="12.5" fill="#57606a">
+      <text x="680" y="220">no answer in 10 s: retry once</text>
+      <text x="640" y="276">still no answer</text>
+    </g>
+  </svg>
+</section>
+
+<script>
+  const orders = [['Mon', 1204], ['Tue', 1187], ['Wed', 1262], ['Thu', 742], ['Fri', 1318], ['Sat', 1401], ['Sun', 1096]];
+  const bars = document.getElementById('bars');
+  const days = document.getElementById('days');
+  const ns = 'http://www.w3.org/2000/svg';
+  orders.forEach(([day, count], i) => {
+    const x = 90 + i * 102;
+    const height = (count / 1600) * 280;
+    const bar = document.createElementNS(ns, 'rect');
+    Object.entries({ x, y: 320 - height, width: 56, height, rx: 3, fill: day === 'Thu' ? '#e8833a' : '#5b84b1' }).forEach(([k, v]) => bar.setAttribute(k, String(v)));
+    bars.append(bar);
+    const value = document.createElementNS(ns, 'text');
+    Object.entries({ x: x + 28, y: 312 - height, 'text-anchor': 'middle', fill: '#24292f' }).forEach(([k, v]) => value.setAttribute(k, String(v)));
+    value.textContent = count.toLocaleString('en-US');
+    bars.append(value);
+    const label = document.createElementNS(ns, 'text');
+    Object.entries({ x: x + 28, y: 344 }).forEach(([k, v]) => label.setAttribute(k, String(v)));
+    label.textContent = day;
+    days.append(label);
+  });
+</script>
+</body>
+</html>
