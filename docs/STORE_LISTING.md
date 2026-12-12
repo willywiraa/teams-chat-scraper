@@ -23,7 +23,7 @@ What to enter in Microsoft Partner Center when submitting the extension, and how
 | Large promotional tile (1400 × 560) | `store/tile-1400x560.png` |
 | Search terms | Teams chat export · Teams chat with images · Teams chat backup · save Teams chat as PDF · Teams chat history · chat archive · Teams Web |
 
-The screenshots and the large tile are the extension's real pages, filled with made-up chats (every name, message and picture in them is invented) and photographed by `npm run store-images` in Edge without a window. Run it again after a change to the pages; it writes the six files above. The logo and the small tile come from `npm run icons`.
+The screenshots and the large tile set the extension's real pages, enlarged and filled with made-up chats (every name, message and picture in them is invented), on the brand blue beside a headline and a few facts. `npm run store-images` photographs them in Edge without a window. Run it again after a change to the pages; it writes the six files above. The logo and the small tile come from `npm run icons`.
 
 ### Description
 

@@ -21,130 +21,238 @@ const dist = path.join(root, 'dist');
 const out = path.join(root, 'store');
 const SHOT = { width: 1280, height: 800 };
 const TILE = { width: 1400, height: 560 };
-const POPUP_ZOOM = 1.5;
+/** Light blue for the words a headline leans on: 4:1 on the brand blue, for text of 46 px and more. */
+const ACCENT_TEXT = '#bcd5ff';
+/** The badges' fill, a darker brand blue: white text on it is 8:1. */
+const BADGE_FILL = '#17498f';
 
-// --------------------------------------------------------------- captions
+// ---------------------------------------------------------------- scenes
 
-/** Each screenshot: what it says, and the page it shows. */
+/**
+ * Each image: the words on the brand blue (a headline whose *starred* part is lit, a line, and
+ * badges with facts), and the extension's pages placed on it like windows. A window shows a page
+ * at a zoom; `ready` and `prepare` run in it, `isolate` keeps one element of it (a dialog, a card)
+ * and sizes the window to that element, and `fit` sizes a popup to its own height.
+ */
+const until = `const until = async (test) => { for (let i = 0; i < 150 && !test(); i++) await new Promise((r) => setTimeout(r, 100)); };`;
+
+const PICTURES_READY = `(() => {
+  const imgs = [...document.querySelectorAll('img[data-image-id]')];
+  imgs.forEach((img) => { img.loading = 'eager'; });
+  return imgs.length >= 4 && imgs.every((img) => img.complete && img.naturalWidth > 0);
+})()`;
+
+/** The chat with the pictures, from the day the pictures were posted. */
+const chatWindow = (place) => ({
+  page: (h) => h.pages.conversation(h.chats.design.conversationKey),
+  zoom: 1.35,
+  ...place,
+  ready: PICTURES_READY,
+  prepare: `(() => {
+    const target = [...document.querySelectorAll('.msg')].find((m) => m.textContent.includes('Here is the new checkout layout'));
+    scrollTo(0, target.getBoundingClientRect().top + scrollY - 48);
+  })()`,
+});
+
+/** The archive's "saved images" window of that chat. */
+const galleryWindow = (place) => ({
+  page: (h) => h.pages.conversations(),
+  zoom: 1,
+  ...place,
+  ready: `document.querySelectorAll('#conversations tbody tr').length >= 6`,
+  prepare: `(async () => {
+    ${until}
+    const open = [...document.querySelectorAll('button')].find((b) => /saved images? of Design review/.test(b.getAttribute('aria-label') ?? ''));
+    open.click();
+    await until(() => document.getElementById('image-dialog').open && [...document.querySelectorAll('#image-grid img')].every((img) => img.complete && img.naturalWidth > 0));
+  })()`,
+  isolate: '#image-dialog',
+});
+
 const SCENES = [
   {
     file: 'screenshot-1-pictures.png',
-    title: 'Pictures stay with the messages',
-    text: 'Screenshots and photos people post are saved in the archive and shown where they were posted.',
-    layout: 'wide',
-    page: (h) => h.pages.conversation(h.chats.design.conversationKey),
-    ready: `(() => {
-      const imgs = [...document.querySelectorAll('img[data-image-id]')];
-      imgs.forEach((img) => { img.loading = 'eager'; });
-      return imgs.length >= 4 && imgs.every((img) => img.complete && img.naturalWidth > 0);
-    })()`,
-    prepare: `(() => {
-      const target = [...document.querySelectorAll('.msg')].find((m) => m.textContent.includes('Here is the new checkout layout'));
-      target.scrollIntoView({ block: 'start' });
-      scrollBy(0, -40);
-    })()`,
+    headline: ['Your chats, with', 'their *pictures*'],
+    text: 'Screenshots and photos people post are saved with the message they belong to and shown in place.',
+    badges: ['Pictures included', 'Shown in place', 'Each picture stored once'],
+    windows: [chatWindow({ x: 560, y: 64, width: 780, height: 780 }), galleryWindow({ x: 600, y: 452, width: 600, height: 700 })],
   },
   {
     file: 'screenshot-2-capture.png',
-    title: 'Captures the whole history',
-    text: 'It scrolls the chat back the way you would, reads each message once, saves the pictures it shows and keeps the computer awake until it is done.',
-    layout: 'side',
-    page: `/popup.html?scene=capture&zoom=${POPUP_ZOOM}`,
-    ready: `document.getElementById('run-seen')?.textContent === '6,915' && document.getElementById('status-count')?.textContent !== ''`,
+    headline: ['The whole history,', '*not only the screen*'],
+    text: 'It scrolls the chat back the way you would, reads each message once and keeps the computer awake until the capture ends.',
+    badges: ['Full history or a period', 'Runs for hours', 'Pictures saved as it goes'],
+    windows: [
+      {
+        page: '/popup.html?scene=capture',
+        zoom: 1.6,
+        x: 592,
+        width: 608,
+        fit: true,
+        ready: `document.getElementById('run-seen')?.textContent === '6,915' && document.getElementById('status-count')?.textContent !== ''`,
+      },
+    ],
   },
   {
     file: 'screenshot-3-resume.png',
-    title: 'Picks up where it stopped',
-    text: 'If the tab was closed, Resume passes the archived messages quickly and fills the gap it names.',
-    layout: 'side',
-    page: `/popup.html?scene=resume&zoom=${POPUP_ZOOM}`,
-    ready: `!document.getElementById('resume-box')?.hidden && document.getElementById('resume-text')?.textContent.length > 0`,
+    headline: ['Stopped? It *picks up*', 'where it left off'],
+    text: 'If the tab was closed, Resume passes what is archived quickly, captures the gap it names, then carries on.',
+    badges: ['Resume', 'Gaps named', 'No message stored twice'],
+    windows: [
+      {
+        page: '/popup.html?scene=resume',
+        zoom: 1.6,
+        x: 592,
+        width: 608,
+        fit: true,
+        ready: `!document.getElementById('resume-box')?.hidden && document.getElementById('resume-text')?.textContent.length > 0`,
+      },
+    ],
   },
   {
     file: 'screenshot-4-pdf.png',
-    title: 'Save a PDF with the pictures in place',
-    text: 'Or plain text, JSON, or a ZIP package with a Markdown transcript and the pictures as files.',
-    layout: 'wide',
-    page: (h) => h.pages.pdf(h.chats.design.conversationKey),
-    ready: `(() => {
-      const frame = document.getElementById('save-preview');
-      if (!frame || frame.hidden) return false;
-      const imgs = [...frame.contentDocument.images];
-      return imgs.length > 0 && imgs.every((img) => img.complete && img.naturalWidth > 0);
-    })()`,
-    prepare: `(() => {
-      const preview = document.getElementById('save-preview');
-      const doc = preview.contentDocument;
-      const target = [...doc.querySelectorAll('*')].find((e) => e.childElementCount === 0 && e.textContent.includes('Here is the new checkout layout'));
-      // The day heading above the message starts the view.
-      preview.contentWindow.scrollTo(0, target.getBoundingClientRect().top + preview.contentWindow.scrollY - 72);
-    })()`,
+    headline: ['Save it as a *PDF*,', 'or as data'],
+    text: 'A PDF with the pictures in place, plain text, JSON, or a ZIP with a Markdown transcript and the pictures as files.',
+    badges: ['PDF', 'Text', 'JSON', 'ZIP with Markdown'],
+    windows: [
+      {
+        page: (h) => h.pages.pdf(h.chats.design.conversationKey),
+        zoom: 1.25,
+        x: 600,
+        y: 56,
+        width: 740,
+        height: 800,
+        ready: `(() => {
+          const frame = document.getElementById('save-preview');
+          if (!frame || frame.hidden) return false;
+          const imgs = [...frame.contentDocument.images];
+          return imgs.length > 0 && imgs.every((img) => img.complete && img.naturalWidth > 0);
+        })()`,
+        prepare: `(() => {
+          const preview = document.getElementById('save-preview');
+          const doc = preview.contentDocument;
+          const target = [...doc.querySelectorAll('*')].find((e) => e.childElementCount === 0 && e.textContent.includes('Here is the new checkout layout'));
+          preview.scrollIntoView({ block: 'start' });
+          scrollBy(0, -16);
+          preview.contentWindow.scrollTo(0, target.getBoundingClientRect().top + preview.contentWindow.scrollY - 64);
+        })()`,
+      },
+      {
+        page: (h) => h.pages.conversation(h.chats.design.conversationKey),
+        zoom: 1,
+        x: 568,
+        y: 330,
+        width: 560,
+        height: 700,
+        ready: `[...document.querySelectorAll('#conv-view-actions button')].some((b) => b.textContent.includes('Save a file'))`,
+        prepare: `(async () => {
+          ${until}
+          [...document.querySelectorAll('#conv-view-actions button')].find((b) => b.textContent.includes('Save a file')).click();
+          await until(() => document.getElementById('save-dialog').open);
+        })()`,
+        isolate: '#save-dialog',
+      },
+    ],
   },
   {
     file: 'screenshot-5-archive.png',
-    title: 'Every chat in one archive on your computer',
-    text: 'Search your chats, see which ones are complete or have gaps, and back them all up in one file.',
-    layout: 'wide',
-    page: (h) => h.pages.conversations(),
-    ready: `document.querySelectorAll('#conversations tbody tr').length >= 6`,
+    layout: 'top',
+    headline: ['Every chat in one archive, *on your computer*'],
+    text: 'Search your chats, see which are complete or have gaps, and back them all up in one file.',
+    badges: ['Nothing sent anywhere', 'No admin rights needed', 'One-file backup'],
+    windows: [
+      {
+        page: (h) => h.pages.conversations(),
+        zoom: 1.25,
+        x: 64,
+        y: 248,
+        width: 1152,
+        height: 640,
+        ready: `document.querySelectorAll('#conversations tbody tr').length >= 6`,
+      },
+    ],
   },
 ];
 
-// ------------------------------------------------------------ the pages
+/** The large promotional tile: the mark and the name, and the chat with its pictures. */
+const TILE_SCENE = {
+  file: 'tile-1400x560.png',
+  brand: true,
+  headline: ['Teams Chat Scraper'],
+  text: 'Save your Teams Web chats with their pictures, on your own computer.',
+  badges: ['Pictures included', 'Nothing sent anywhere'],
+  windows: [chatWindow({ x: 780, y: 56, width: 700, height: 560 }), galleryWindow({ x: 742, y: 300, width: 520, height: 600 })],
+};
 
-const FRAME_CSS = `
-  html, body { margin: 0; width: ${SHOT.width}px; height: ${SHOT.height}px; overflow: hidden; }
-  body { position: relative; background: ${BRAND_BLUE}; color: #ffffff; font-family: "Segoe UI", system-ui, sans-serif; }
-  h1 { margin: 0; font-size: 36px; line-height: 44px; font-weight: 600; }
-  p { margin: 10px 0 0; font-size: 20px; line-height: 28px; }
-  iframe { position: absolute; display: block; border: 0; background: #f5f5f7; }
-`;
+// ------------------------------------------------------------ the pages
 
 function escapeHtml(text) {
   return text.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 }
 
-/** A screenshot's page: the caption on the brand blue, and the extension's page in a frame. */
-function framePage(scene, src) {
-  const caption = `<h1>${escapeHtml(scene.title)}</h1><p>${escapeHtml(scene.text)}</p>`;
-  if (scene.layout === 'wide') {
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>${FRAME_CSS}
-      .caption { position: absolute; left: 64px; top: 40px; width: 1152px; }
-      iframe { left: 64px; top: 164px; width: 1152px; height: 636px; border-radius: 8px 8px 0 0; }
-    </style></head><body><div class="caption">${caption}</div><iframe src="${src}"></iframe></body></html>`;
-  }
-  const width = 380 * POPUP_ZOOM;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>${FRAME_CSS}
-    .caption { position: absolute; left: 64px; top: 0; bottom: 0; width: 480px; display: flex; flex-direction: column; justify-content: center; }
-    iframe { right: 80px; top: 0; width: ${width}px; height: ${SHOT.height}px; border-radius: 8px; }
-  </style></head><body><div class="caption">${caption}</div><iframe src="${src}"></iframe>
-  <script>
-    // The popup at its own height, centred like the caption.
-    function fit(height) {
-      const frame = document.querySelector('iframe');
-      frame.style.height = height + 'px';
-      frame.style.top = Math.round((${SHOT.height} - height) / 2) + 'px';
-    }
-  </script></body></html>`;
+/** A page address with the zoom the stub applies (`?zoom=`), before any `#` part. */
+function withZoom(src, zoom) {
+  const [base, hash] = src.split('#');
+  return `${base}${base.includes('?') ? '&' : '?'}zoom=${zoom}${hash === undefined ? '' : `#${hash}`}`;
 }
 
-/** The large promotional tile: the mark, the name, one line, and a message from the archive page. */
-function tilePage(messagePng) {
-  const mark = toSvg(128, 128, LOGO.shapes.slice(1), 'Logo');
+/** An image's page: the words, and each window as a frame of the extension's page. */
+function stagePage(scene, size, sources) {
+  const top = scene.layout === 'top';
+  const headline = scene.headline.map((line) => escapeHtml(line).replace(/\*(.+?)\*/g, '<span class="accent">$1</span>')).join('<br>');
+  const mark = scene.brand ? `<div class="mark">${toSvg(128, 128, LOGO.shapes.slice(1), 'Logo')}</div>` : '';
+  const badges = scene.badges.map((badge) => `<span class="badge">${escapeHtml(badge)}</span>`).join('');
+  const windows = scene.windows
+    .map((w, i) => {
+      const radius = Math.round(8 * w.zoom);
+      const place = `left: ${w.x}px; top: ${w.y ?? 0}px; width: ${w.width}px; height: ${w.height ?? size.height}px; border-radius: ${radius}px;`;
+      return `<iframe id="w${i}" class="window" style="${place}" src="${withZoom(sources[i], w.zoom)}"></iframe>`;
+    })
+    .join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
-    html, body { margin: 0; width: ${TILE.width}px; height: ${TILE.height}px; overflow: hidden; }
-    body { position: relative; background: ${BRAND_BLUE}; color: #ffffff; font-family: "Segoe UI", system-ui, sans-serif; }
-    body { display: flex; align-items: center; justify-content: space-between; padding: 0 80px; box-sizing: border-box; }
-    .mark svg { width: 112px; height: 112px; display: block; margin: 0 0 24px -12px; }
-    .text { width: 600px; }
-    h1 { margin: 0; font-size: 52px; line-height: 60px; font-weight: 600; }
-    p { margin: 16px 0 0; font-size: 24px; line-height: 34px; }
-    img { width: 600px; border-radius: 8px; display: block; }
+    /* clip, not hidden: scrolling inside a window must not scroll the image's page. */
+    html, body { margin: 0; width: ${size.width}px; height: ${size.height}px; overflow: clip; }
+    body { position: relative; background: ${BRAND_BLUE}; color: #ffffff; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+    .copy { position: absolute; left: ${scene.brand ? 80 : 64}px; top: 0; bottom: 0; width: ${scene.brand ? 600 : 480}px; display: flex; flex-direction: column; justify-content: center; }
+    .copy.top { top: 52px; bottom: auto; width: 1152px; display: block; }
+    h1 { margin: 0; font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 700; font-size: ${scene.brand ? 60 : 48}px; line-height: ${scene.brand ? 68 : 56}px; }
+    .top h1 { font-size: 46px; line-height: 56px; }
+    .accent { color: ${ACCENT_TEXT}; }
+    p { margin: 18px 0 0; font-size: ${scene.brand ? 24 : 20}px; line-height: ${scene.brand ? 34 : 30}px; color: #eaf1ff; }
+    .top p { margin-top: 10px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+    .top .badges { margin-top: 20px; }
+    .badge { background: ${BADGE_FILL}; padding: 7px 14px; border-radius: 999px; font-size: 15px; line-height: 20px; font-weight: 600; }
+    .mark svg { width: 88px; height: 88px; display: block; margin: 0 0 20px -9px; }
+    .window { position: absolute; display: block; border: 0; background: #f5f5f7; box-shadow: 0 24px 56px rgb(6 24 58 / 45%), 0 2px 8px rgb(6 24 58 / 25%); }
+    .window.isolated { background: transparent; }
   </style></head><body>
-    <div class="text"><div class="mark">${mark}</div><h1>Teams Chat Scraper</h1><p>Save your Teams Web chats with their pictures, on your own computer.</p></div>
-    <img src="${messagePng}" alt="">
+    <div class="copy${top ? ' top' : ''}">${mark}<h1>${headline}</h1><p>${escapeHtml(scene.text)}</p><div class="badges">${badges}</div></div>
+    ${windows}
   </body></html>`;
 }
+
+/**
+ * Run in a window's page: keeps only `selector` on show, at the window's top left, and returns its
+ * size, so the window can take that size. A dialog keeps its look; the page behind it is hidden.
+ */
+const ISOLATE = (selector) => `(() => {
+  const element = document.querySelector(${JSON.stringify(selector)});
+  // Its width as now, kept when the window narrows to it (a dialog's width follows the window's).
+  element.style.setProperty('width', element.offsetWidth + 'px', 'important');
+  element.style.setProperty('box-sizing', 'border-box', 'important');
+  element.setAttribute('data-isolated', '');
+  const style = document.createElement('style');
+  style.textContent = \`html, body { background: transparent !important; overflow: hidden !important; }
+    body * { visibility: hidden !important; }
+    [data-isolated], [data-isolated] * { visibility: visible !important; }
+    [data-isolated] { position: fixed !important; inset: 0 auto auto 0 !important; margin: 0 !important; height: auto !important; max-width: none !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; }
+    dialog::backdrop { background: transparent !important; }\`;
+  document.head.append(style);
+  const box = element.getBoundingClientRect();
+  // Its content may reach below its box (a dialog sized for the window it was opened in).
+  return { width: Math.ceil(box.width), height: Math.ceil(Math.max(box.height, element.scrollHeight + 2)) };
+})()`;
 
 // ---------------------------------------------------------------- server
 
@@ -305,54 +413,49 @@ try {
   await page.open(`${origin}/store/seed.html`, SHOT);
   const counts = await page.evaluate(`storeHarness.seed(${JSON.stringify(pictures)})`);
   console.log('Archived', Object.entries(counts).map(([title, n]) => `${title} (${n})`).join(', '));
-  const pageOf = {};
-  for (const scene of SCENES) {
-    pageOf[scene.file] = typeof scene.page === 'string' ? scene.page : await page.evaluate(`(${scene.page.toString()})(storeHarness)`);
+  // Each window's page, while the harness is loaded.
+  const sourcesOf = new Map();
+  for (const scene of [...SCENES, TILE_SCENE]) {
+    const sources = [];
+    for (const w of scene.windows) sources.push(typeof w.page === 'string' ? w.page : await page.evaluate(`(${w.page.toString()})(storeHarness)`));
+    sourcesOf.set(scene, sources);
   }
 
-  for (const scene of SCENES) {
+  for (const [scene, size] of [...SCENES.map((s) => [s, SHOT]), [TILE_SCENE, TILE]]) {
     const name = `/store/${scene.file.replace('.png', '.html')}`;
-    virtual.set(name, framePage(scene, pageOf[scene.file]));
-    await page.open(`${origin}${name}`, SHOT);
-    const inFrame = (expression) => `(() => { const w = document.querySelector('iframe').contentWindow; return w.eval(${JSON.stringify(expression)}); })()`;
-    await page.waitFor(inFrame(scene.ready), scene.file).catch(async (error) => {
-      // What the page showed instead, to see why.
-      const shown = path.join(os.tmpdir(), `failed-${scene.file}`);
-      await writeFile(shown, await page.screenshot());
-      console.error(`The page as it was: ${shown}`);
-      throw error;
-    });
-    if (scene.prepare) await page.evaluate(inFrame(scene.prepare));
-    if (scene.layout === 'side') {
-      const height = await page.evaluate(inFrame(`Math.ceil(document.getElementById('status-bar').getBoundingClientRect().bottom)`));
-      await page.evaluate(`fit(${height})`);
+    virtual.set(name, stagePage(scene, size, sourcesOf.get(scene)));
+    await page.open(`${origin}${name}`, size);
+    for (const [i, w] of scene.windows.entries()) {
+      const frame = `document.getElementById('w${i}')`;
+      const inWindow = (expression) => `${frame}.contentWindow.eval(${JSON.stringify(expression)})`;
+      await page.waitFor(inWindow(w.ready), `${scene.file}, window ${i + 1}`).catch(async (error) => {
+        // What the page showed instead, to see why.
+        const shown = path.join(os.tmpdir(), `failed-${scene.file}`);
+        await writeFile(shown, await page.screenshot());
+        console.error(`The page as it was: ${shown}`);
+        throw error;
+      });
+      if (w.prepare) await page.evaluate(inWindow(w.prepare));
+      if (w.isolate) {
+        // The element's size can change with the window's, under a zoom: size the window until it holds.
+        let box = await page.evaluate(inWindow(ISOLATE(w.isolate)));
+        for (let pass = 0; pass < 4; pass++) {
+          await page.evaluate(`(() => { const f = ${frame}; f.classList.add('isolated'); f.style.width = '${box.width}px'; f.style.height = '${box.height}px'; })()`);
+          const next = await page.evaluate(inWindow(`(() => { const e = document.querySelector('[data-isolated]'); const r = e.getBoundingClientRect(); return { width: Math.ceil(r.width), height: Math.ceil(Math.max(r.height, e.scrollHeight + 2)) }; })()`));
+          if (next.width === box.width && next.height === box.height) break;
+          box = next;
+        }
+      }
+      if (w.fit) {
+        // A popup at its own height, centred.
+        const height = await page.evaluate(inWindow(`Math.ceil(document.getElementById('status-bar').getBoundingClientRect().bottom)`));
+        await page.evaluate(`(() => { const f = ${frame}; f.style.height = '${height}px'; f.style.top = '${Math.round((size.height - height) / 2)}px'; })()`);
+      }
     }
     await new Promise((resolve) => setTimeout(resolve, 600));
     await writeFile(path.join(out, scene.file), await page.screenshot());
     console.log(`Wrote store/${scene.file}`);
   }
-
-  // A message with its picture, as the archive page shows it, for the large tile.
-  await page.open(`${origin}${pageOf[SCENES[0].file]}`, { width: 900, height: 900 });
-  await page.waitFor(SCENES[0].ready, 'the chat for the tile');
-  const box = await page.evaluate(`(() => {
-    const target = [...document.querySelectorAll('.msg')].find((m) => m.textContent.includes('Here is the new checkout layout'));
-    target.scrollIntoView({ block: 'center' });
-    const r = target.getBoundingClientRect();
-    const picture = target.querySelector('img').getBoundingClientRect();
-    const range = document.createRange();
-    range.selectNodeContents(target.querySelector('.msg-text'));
-    const text = range.getBoundingClientRect();
-    const right = Math.max(picture.right, text.right);
-    return { x: r.left - 12, y: r.top + scrollY - 6, width: right - r.left + 24, height: r.height + 18 };
-  })()`);
-  await new Promise((resolve) => setTimeout(resolve, 400));
-  // Twice the pixels, so the message stays sharp at the tile's size.
-  const message = await page.screenshot(box, 2);
-  virtual.set('/store/tile.html', tilePage(`data:image/png;base64,${message.toString('base64')}`));
-  await page.open(`${origin}/store/tile.html`, TILE);
-  await writeFile(path.join(out, 'tile-1400x560.png'), await page.screenshot());
-  console.log('Wrote store/tile-1400x560.png');
 } finally {
   await page.send('Browser.close').catch(() => undefined);
   child.kill();
