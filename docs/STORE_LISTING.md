@@ -25,6 +25,16 @@ What to enter in Microsoft Partner Center when submitting the extension, and how
 
 The screenshots and the large tile set the extension's real pages, enlarged and filled with made-up chats (every name, message and picture in them is invented), on the brand blue beside a headline and a few facts. `npm run store-images` photographs them in Edge without a window. Run it again after a change to the pages; it writes the six files above. The logo and the small tile come from `npm run icons`.
 
+### Screenshot captions
+
+Optional in Partner Center. Screen readers read them, so they are worth the minute. One per screenshot, in order:
+
+1. Pictures people post are saved with their messages and shown in place.
+2. A full-history capture: it scrolls back through the chat and saves the pictures as it goes.
+3. Stopped early? Resume names the gap and picks up where the run ended.
+4. Save a chat as a PDF with its pictures, or as text, JSON or a ZIP with Markdown.
+5. Every saved chat in one place, with how complete its history is and how many pictures it holds.
+
 ### Description
 
 > Teams Chat Scraper saves the Microsoft Teams chats you open in Teams Web to your own browser, with the pictures in them, so you keep a complete copy you can read, search and save as a file.
