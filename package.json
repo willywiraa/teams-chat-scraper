@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run test && npm run build",
     "package": "node scripts/package.mjs",
-    "store-images": "node scripts/store-images.mjs"
+    "store-images": "node scripts/store-images.mjs",
+    "store-video": "node scripts/store-video.mjs"
   },
   "license": "UNLICENSED",
   "devDependencies": {

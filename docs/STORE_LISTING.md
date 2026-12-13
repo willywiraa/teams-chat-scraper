@@ -19,20 +19,32 @@ What to enter in Microsoft Partner Center when submitting the extension, and how
 | Privacy policy URL | The public address of [PRIVACY.md](PRIVACY.md), for example `https://github.com/willywiraa/teams-chat-scraper/blob/main/docs/PRIVACY.md`. That address works only while the repository is public; otherwise publish the policy somewhere public and use that address. |
 | Logo (300 × 300) | `store/logo-300.png` |
 | Small promotional tile (440 × 280) | `store/tile-440x280.png` |
-| Screenshots (1280 × 800) | `store/screenshot-1-pictures.png` to `store/screenshot-5-archive.png`, in that order: pictures in a chat, a capture running, Resume, the PDF, the archive's chat list. |
+| Screenshots (1280 × 800) | `store/screenshot-1-history.png` to `store/screenshot-5-archive.png`, in that order: a capture of the whole chat running, the images in a chat, the formats, Resume, the archive's chat list. |
 | Large promotional tile (1400 × 560) | `store/tile-1400x560.png` |
+| YouTube video URL | Optional. The address of `store/video-1920x1080.mp4` once it is on YouTube (Public or Unlisted); see [The video](#the-video). |
 | Search terms | Teams chat export · Teams chat with images · Teams chat backup · save Teams chat as PDF · Teams chat history · chat archive · Teams Web |
 
-The screenshots and the large tile set the extension's real pages, enlarged and filled with made-up chats (every name, message and picture in them is invented), on the brand blue beside a headline and a few facts. `npm run store-images` photographs them in Edge without a window. Run it again after a change to the pages; it writes the six files above. The logo and the small tile come from `npm run icons`.
+The screenshots and the large tile set the extension's real pages, enlarged and filled with made-up chats (every name, message and picture in them is invented), beside one headline and one line each. Each is composed around its own focal point (the popup during a capture, a picture in a chat, the formats, the Resume button, the chat list) on one of three grounds: the brand blue, a deeper blue and an off-white. The words are set in Segoe UI Variable, the face of Windows and of the extension's own pages; Inter was considered and left out, as a bundled display face made the pages read as a web product when Geist was tried in 1.10 (see [DESIGN.md](../DESIGN.md)). `npm run store-images` photographs them in Edge without a window. Run it again after a change to the pages; it writes the six files above. The earlier set is kept in `store/previous/` for comparison. The pages' clock is set to 12 December 2026, so "yesterday" and "20 hours ago" in them stay the same. The logo and the small tile come from `npm run icons`.
+
+### The video
+
+`npm run store-video` makes `store/video-1920x1080.mp4` (1920 × 1080, about 33 seconds, no sound) and `store/video-thumbnail.png` from the same pages and chats as the screenshots. It needs ffmpeg (`winget install Gyan.FFmpeg`, or set `FFMPEG_PATH`). Upload the video to YouTube yourself, as Public or Unlisted (a private video does not play in the store), and paste its address in Partner Center.
+
+| YouTube field | Value |
+| --- | --- |
+| Title | Teams Chat Scraper: save Teams Web chats with their pictures |
+| Description | Teams Chat Scraper is an extension for Microsoft Edge that saves the Teams Web chats you can already see to your own computer, with the pictures in them. Capture the whole history, resume a capture that stopped, and save a chat as a PDF, text, JSON or a ZIP with Markdown. Nothing is sent anywhere. The chats in this video are made up. Not affiliated with Microsoft. |
+| Thumbnail | `store/video-thumbnail.png` (a custom thumbnail needs a verified YouTube account; without one, pick a frame) |
+| Audience | Not made for kids |
 
 ### Screenshot captions
 
 Optional in Partner Center. One per screenshot, in order:
 
-1. Pictures people post are saved with their messages and shown in place.
-2. A full-history capture: it scrolls back through the chat and saves the pictures as it goes.
-3. Stopped early? Resume names the gap and picks up where the run ended.
-4. Save a chat as a PDF with its pictures, or as text, JSON or a ZIP with Markdown.
+1. A full-history capture: it scrolls back through the chat and saves the pictures as it goes.
+2. Pictures people post are saved with their messages and shown in place.
+3. Save a chat as a PDF with its pictures, or as text, JSON or a ZIP with Markdown.
+4. Stopped early? Resume names the gap and picks up where the run ended.
 5. Every saved chat in one place, with how complete its history is and how many pictures it holds.
 
 ### Description

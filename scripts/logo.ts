@@ -10,6 +10,17 @@
 import { deflateSync } from 'node:zlib';
 
 export const BRAND_BLUE = '#1f5fbf';
+/** The brand blue a little lighter and darker: the top and bottom of the store images' blue backgrounds. */
+export const BRAND_TOP = '#2364c6';
+export const BRAND_BOTTOM = '#1b56ad';
+
+/** The colour `share` (0 to 1) of the way from `from` to `to`, both #rrggbb. */
+function mix(from: string, to: string, share: number): string {
+  const channels = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const b = channels(to);
+  return `#${channels(from).map((c, i) => Math.round(c + ((b[i] ?? c) - c) * share).toString(16).padStart(2, '0')).join('')}`;
+}
+
 const WHITE = '#ffffff';
 
 export interface Rect {
@@ -75,16 +86,28 @@ export function logoFor(pixels: number): Drawing {
   return pixels <= 16 ? LOGO_SMALL : LOGO;
 }
 
-/** The small store tile (440 × 280): the mark, white, centred on the brand colour. No text, so it holds whatever the extension is named. */
+/** Rows of colour from `top` to `bottom` (#rrggbb), one per pixel: a vertical gradient the rasterizer can draw. */
+function verticalGradient(width: number, height: number, top: string, bottom: string): Rect[] {
+  return Array.from({ length: height }, (_, y) => rect(0, y, width, 1, 0, mix(top, bottom, y / (height - 1))));
+}
+
+/**
+ * The small store tile (440 × 280): the mark, white, on the brand colour. No text, so it holds
+ * whatever the extension is named. The mark is half the tile's height, so it has room around it,
+ * and the blue shades a little darker downwards, as the large tile and screenshots do.
+ */
 export const STORE_TILE: { width: number; height: number; shapes: Shape[] } = (() => {
-  const scale = 2.2;
+  const scale = 1.75;
   const left = 220 - 64 * scale;
-  const top = 140 - 64 * scale;
+  // Two pixels below the middle: the lid weighs more than the tail, so the mark sits centred to the eye.
+  const top = 142 - 64 * scale;
   const place = (shape: Shape): Shape =>
     shape.kind === 'rect'
       ? { ...shape, x: left + shape.x * scale, y: top + shape.y * scale, width: shape.width * scale, height: shape.height * scale, radius: shape.radius * scale }
       : { ...shape, points: shape.points.map(([x, y]) => [left + x * scale, top + y * scale]) };
-  return { width: 440, height: 280, shapes: [rect(0, 0, 440, 280, 0, BRAND_BLUE), ...mark(WHITE, BRAND_BLUE).map(place)] };
+  // The handle slot is cut in the colour behind it, at its height on the tile.
+  const slot = mix(BRAND_TOP, BRAND_BOTTOM, (top + 68 * scale) / 279);
+  return { width: 440, height: 280, shapes: [...verticalGradient(440, 280, BRAND_TOP, BRAND_BOTTOM), ...mark(WHITE, slot).map(place)] };
 })();
 
 // ----------------------------------------------------------------- SVG

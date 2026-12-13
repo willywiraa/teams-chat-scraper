@@ -1,6 +1,6 @@
 /*
  * Stands in for the browser's extension APIs when the extension's pages are served for the store
- * screenshots (npm run store-images). Loaded before the page's own scripts. The address chooses
+ * images and video (npm run store-images, npm run store-video). Loaded before the page's own scripts. The address chooses
  * what the popup's Teams tab reports (?scene=capture or ?scene=resume) and a zoom (?zoom=1.25).
  * The chats named here are the made-up ones of scripts/store/harness.ts.
  */
@@ -27,6 +27,16 @@
       apply: (target, thisArg, [locales, options]) => target.call(thisArg, locales ?? locale, options),
     });
   }
+
+  // The pages' clock starts on a fixed day (?now= changes it), so "yesterday" and "20 hours ago"
+  // read the same whenever the images are made. It runs on from there.
+  const RealDate = Date;
+  const shift = RealDate.parse(params.get('now') ?? '2026-12-12T16:30:00Z') - RealDate.now();
+  window.Date = new Proxy(RealDate, {
+    construct: (target, args, newTarget) => Reflect.construct(target, args.length > 0 ? args : [target.now() + shift], newTarget),
+    apply: () => new RealDate(RealDate.now() + shift).toString(),
+    get: (target, key) => (key === 'now' ? () => target.now() + shift : Reflect.get(target, key)),
+  });
 
   const chat = (id, title, type) => ({
     conversationKey: `teams:19:${id}@thread.v2`,
