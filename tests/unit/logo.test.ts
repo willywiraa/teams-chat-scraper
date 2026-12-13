@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { BRAND_BLUE, LOGO, LOGO_SMALL, logoSvg, rasterize, renderLogo, STORE_TILE } from '../../scripts/logo';
+import { BRAND_BLUE, LOGO, LOGO_SMALL, logoSvg, renderLogo } from '../../scripts/logo';
 
 /** Width, height and RGBA pixels of a PNG written by `encodePng` (8-bit RGBA, rows unfiltered). */
 function decodePng(bytes: Uint8Array): { width: number; height: number; pixels: Uint8Array } {
@@ -43,16 +43,20 @@ describe('logo files', () => {
     expect(readFileSync('icons/logo-16.svg', 'utf8').replace(/\r\n/g, '\n')).toBe(logoSvg(LOGO_SMALL));
   });
 
-  it('the icons and store images are drawn from the same shapes (run npm run icons after changing them)', () => {
+  it('the icons and the store logo are drawn from the same shapes (run npm run icons after changing them)', () => {
     for (const size of [16, 32, 48, 128]) {
       const png = decodePng(file(`icons/icon${size}.png`));
       expect([png.width, png.height]).toEqual([size, size]);
       expect(png.pixels).toEqual(renderLogo(size));
     }
     expect(decodePng(file('store/logo-300.png')).pixels).toEqual(renderLogo(300));
-    const tile = decodePng(file('store/tile-440x280.png'));
-    expect([tile.width, tile.height]).toEqual([440, 280]);
-    expect(tile.pixels).toEqual(rasterize(STORE_TILE.shapes, 440, 280, 1));
+  });
+
+  it('the small store tile (npm run store-images) is 440 × 280', () => {
+    const tile = file('store/tile-440x280.png');
+    // The width and height in the PNG header.
+    const header = new DataView(tile.buffer, tile.byteOffset);
+    expect([header.getUint32(16), header.getUint32(20)]).toEqual([440, 280]);
   });
 
   it('draws the 16 px icon on whole pixels: a white lid and box on the brand colour, no purple', () => {

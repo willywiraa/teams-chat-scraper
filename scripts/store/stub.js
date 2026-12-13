@@ -1,7 +1,9 @@
 /*
  * Stands in for the browser's extension APIs when the extension's pages are served for the store
  * images and video (npm run store-images, npm run store-video). Loaded before the page's own scripts. The address chooses
- * what the popup's Teams tab reports (?scene=capture or ?scene=resume) and a zoom (?zoom=1.25).
+ * what the popup's Teams tab reports (?scene=start, capture or resume) and a zoom (?zoom=1.25). Starting
+ * a capture from the popup moves the tab on to a run that has just begun (start to started, resume to
+ * resumed).
  * The chats named here are the made-up ones of scripts/store/harness.ts.
  */
 (() => {
@@ -56,7 +58,38 @@
     ...values,
   });
 
+  const running = (conversation, session, progress) => ({
+    state: 'running',
+    conversation,
+    conversationError: null,
+    visibleMessages: null,
+    evidence: null,
+    session: { sessionId: 'store-live', mode: 'full', rescan: false, captureFrom: null, save: { format: 'pdf', content: full }, conversation, ...session },
+    progress: {
+      phase: 'running',
+      counters: counters({}),
+      lastPassMessages: 9,
+      inCoveredRange: false,
+      waitingForOlder: false,
+      fillingGap: false,
+      stepRatio: 0.8,
+      oldestReached: null,
+      newestReached: null,
+      warnings: [],
+      ...progress,
+    },
+    lastResult: null,
+  });
+
   const scenes = {
+    // A chat not archived yet, before a capture.
+    start: () => ({ state: 'idle', conversation: stores, conversationError: null, visibleMessages: 34, evidence: null, session: null, progress: null, lastResult: null }),
+    // A capture of Store operations, begun a moment ago.
+    started: () => running(stores, { startedAt: new Date(Date.now() - 1000).toISOString() }, {}),
+    // Project Alpha's interrupted run, resumed a moment ago.
+    resumed: () => running(alpha, { startedAt: new Date(Date.now() - 2000).toISOString() }, {}),
+    // A capture of the full history 18 minutes in, at about 66 messages a minute (a scroll step
+    // every 5 seconds or so, waits for Teams included): a modest chat, not a speed claim.
     capture: () => ({
       state: 'running',
       conversation: stores,
@@ -69,18 +102,18 @@
         rescan: false,
         captureFrom: null,
         save: { format: 'pdf', content: full },
-        startedAt: new Date(Date.now() - (1 * 3600 + 42 * 60) * 1000).toISOString(),
+        startedAt: new Date(Date.now() - (18 * 60 + 4) * 1000).toISOString(),
         conversation: stores,
       },
       progress: {
         phase: 'running',
-        counters: counters({ passes: 1284, uniqueSeen: 6915, inserted: 6915, gapsDetected: 3, imagesSaved: 1042 }),
+        counters: counters({ passes: 221, uniqueSeen: 1186, inserted: 1186, gapsDetected: 2, imagesSaved: 174 }),
         lastPassMessages: 9,
         inCoveredRange: false,
         waitingForOlder: false,
         fillingGap: false,
         stepRatio: 0.8,
-        oldestReached: new Date(2025, 4, 21, 8, 14).toISOString(),
+        oldestReached: new Date(2026, 1, 3, 10, 22).toISOString(),
         newestReached: new Date(2026, 11, 12, 9, 40).toISOString(),
         warnings: [],
       },
@@ -97,7 +130,7 @@
       lastResult: null,
     }),
   };
-  const scene = scenes[params.get('scene')] ?? scenes.resume;
+  let current = params.get('scene') in scenes ? params.get('scene') : 'resume';
 
   const local = {};
   const pick = (keys) => {
@@ -129,7 +162,14 @@
     },
     tabs: {
       query: async () => [{ id: 7, windowId: 1, active: true, url: 'https://teams.microsoft.com/v2/' }],
-      sendMessage: async (_tabId, command) => (command?.type === 'content/status' ? { ok: true, data: scene() } : { ok: true, data: { accepted: false } }),
+      sendMessage: async (_tabId, command) => {
+        if (command?.type === 'content/status') return { ok: true, data: scenes[current]() };
+        if (command?.type === 'content/start' && (current === 'start' || current === 'resume')) {
+          current = current === 'start' ? 'started' : 'resumed';
+          return { ok: true, data: { accepted: true } };
+        }
+        return { ok: true, data: { accepted: false } };
+      },
       create: async () => ({ id: 8 }),
       onActivated: listener,
       onUpdated: listener,

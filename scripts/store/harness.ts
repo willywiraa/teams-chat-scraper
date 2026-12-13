@@ -21,6 +21,7 @@ import {
 } from '../../src/shared/types';
 import { toStoredImage } from '../../src/storage/images';
 import { ArchiveRepository } from '../../src/storage/repository';
+import { icon, type IconName } from '../../src/ui/icons';
 import { routeHash } from '../../src/ui/view-models';
 
 /** A chat picture rendered by the driver from scripts/store/pictures.html. */
@@ -355,4 +356,7 @@ const pages = {
   pdf: (key: string) => `/save.html${saveTargetHash({ kind: 'conversation', conversationKey: key, choices: { format: 'pdf', content: { ...FULL_CONTENT } }, range: { from: null, to: null } })}`,
 };
 
-Object.assign(window, { storeHarness: { seed, pages, chats: CHATS, DAY } });
+/** The SVG of each named icon from the extension's own set, for the images to draw. */
+const icons = (names: IconName[]): Record<string, string> => Object.fromEntries(names.map((name) => [name, icon(name, 24).outerHTML]));
+
+Object.assign(window, { storeHarness: { seed, pages, icons, chats: CHATS, DAY } });

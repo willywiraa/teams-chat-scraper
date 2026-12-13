@@ -10,7 +10,7 @@ import { createServer } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BRAND_BLUE, BRAND_BOTTOM, BRAND_TOP } from '../logo.ts';
+import { BRAND_BLUE } from '../logo.ts';
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const dist = path.join(root, 'dist');
@@ -63,11 +63,12 @@ export const galleryWindow = (place) => ({
 });
 
 const POPUP_READY = {
-  capture: `document.getElementById('run-seen')?.textContent === '6,915' && document.getElementById('status-count')?.textContent !== ''`,
+  start: `!document.getElementById('capture-box')?.hidden && Boolean(document.getElementById('btn-start'))`,
+  capture: `document.getElementById('run-seen')?.textContent === '1,186' && document.getElementById('status-count')?.textContent !== ''`,
   resume: `!document.getElementById('resume-box')?.hidden && document.getElementById('resume-text')?.textContent.length > 0`,
 };
 
-/** The popup in one of stub.js's scenes: a capture running, or Resume offered. */
+/** The popup in one of stub.js's scenes: before a capture, a capture running, or Resume offered. */
 export const popupWindow = (scene, place) => ({ page: `/popup.html?scene=${scene}`, fit: true, y: 'middle', ...place, ready: POPUP_READY[scene] });
 
 /** The PDF of that chat on the save page, at the checkout picture. Keeps that place as `storePreviewTop`. */
@@ -112,37 +113,64 @@ export const archiveWindow = (place) => ({ page: (h) => h.pages.conversations(),
 // ------------------------------------------------------------ the pages
 
 /**
- * Three grounds, so neighbouring images differ while staying one set: the brand blue, a deeper
- * blue, and an off-white. Each shades a little darker downwards, which gives the windows' shadows
- * a light to fall from. Words take the ink; the lit part of a headline takes the accent (light
- * blue on blue, 4:1 or more at headline size; brand blue on off-white, 5.5:1); the line under it
- * takes the muted colour (4.5:1 or more). Shadows are deeper on blue, where a light one vanishes,
- * and on off-white a hairline marks the white window's edge.
+ * Three grounds, so neighbouring images differ while staying one set: the brand blue running to
+ * navy, a deep navy, and an off-white with a blue cast. Each is a gradient from a lighter top left,
+ * where the light comes from, and a stage adds `lights`: soft pools of that light behind the
+ * product, so the windows sit in light rather than on a flat fill and the eye goes there first. A
+ * fine grain under the windows keeps the large gradients from looking machine-flat; the extension's
+ * pages above it stay clean. Words take the ink; the lit part of a headline takes the accent; the
+ * line under it the muted colour (contrast in docs/STORE_LISTING.md). Shadows come in layers, a
+ * contact shadow and wider, softer ones, deeper on the blues; on off-white a hairline marks the
+ * white window's edge.
  */
 export const GROUNDS = {
   blue: {
-    background: `linear-gradient(180deg, ${BRAND_TOP}, ${BRAND_BLUE} 55%, ${BRAND_BOTTOM})`,
+    base: `linear-gradient(155deg, #2566c8 0%, ${BRAND_BLUE} 34%, #1a4fa5 68%, #143c82 100%)`,
+    light: 'rgb(132 182 255 / 34%)',
     ink: '#ffffff',
     accent: '#bbd6ff',
-    muted: '#dde9fb',
-    shadow: '0 28px 56px rgb(7 26 64 / 30%), 0 2px 6px rgb(7 26 64 / 18%)',
+    muted: '#e3ecfb',
+    shadow: '0 1px 2px rgb(4 18 46 / 22%), 0 6px 14px rgb(4 18 46 / 14%), 0 22px 44px rgb(4 18 46 / 18%), 0 48px 96px rgb(4 18 46 / 22%)',
+    grain: 0.09,
   },
   deep: {
-    background: 'linear-gradient(180deg, #17458b, #153f80 55%, #12376f)',
+    base: 'linear-gradient(160deg, #1b4893 0%, #143a7b 40%, #0f2c62 75%, #0b2250 100%)',
+    light: 'rgb(98 152 255 / 22%)',
     ink: '#ffffff',
     accent: '#bbd6ff',
     muted: '#d3e1f7',
-    shadow: '0 28px 56px rgb(3 12 32 / 40%), 0 2px 6px rgb(3 12 32 / 24%)',
+    shadow: '0 1px 2px rgb(2 9 26 / 30%), 0 8px 18px rgb(2 9 26 / 22%), 0 26px 52px rgb(2 9 26 / 26%), 0 56px 110px rgb(2 9 26 / 30%)',
+    grain: 0.11,
   },
   light: {
-    background: 'linear-gradient(180deg, #f7f9fd, #f4f7fc 55%, #edf2f9)',
+    base: 'linear-gradient(165deg, #fafcff 0%, #f3f7fd 45%, #e8eff9 100%)',
+    light: 'rgb(56 116 214 / 13%)',
     ink: '#15243a',
     accent: BRAND_BLUE,
     muted: '#4a5b75',
-    shadow: '0 0 0 1px rgb(21 36 58 / 9%), 0 20px 44px rgb(21 36 58 / 13%), 0 2px 6px rgb(21 36 58 / 8%)',
+    shadow: '0 0 0 1px rgb(21 36 58 / 8%), 0 1px 2px rgb(21 36 58 / 6%), 0 8px 18px rgb(26 52 100 / 7%), 0 24px 48px rgb(26 52 100 / 10%), 0 56px 100px rgb(26 52 100 / 12%)',
+    grain: 0.05,
   },
 };
 
+/** Fine grey noise, tiled. */
+const NOISE = `url("data:image/svg+xml,${encodeURIComponent(
+  "<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n' x='0' y='0'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/><feComponentTransfer><feFuncA type='table' tableValues='1 1'/></feComponentTransfer></filter><rect width='220' height='220' filter='url(#n)'/></svg>",
+)}")`;
+
+/**
+ * The CSS of a stage's ground (put `<div class="grain"></div>` first in its body): the gradient,
+ * each light in `lights` ({ x, y, w, h } in pixels, an ellipse `w` by `h` centred there,
+ * `strength` 0 to 1) over it, and the grain over both, under everything else.
+ */
+export function groundCss(ground, lights = []) {
+  const pools = lights.map(({ x, y, w, h, strength = 1 }) => {
+    const color = ground.light.replace(/\/ ([\d.]+)%\)/, (_, a) => `/ ${Math.round(Number(a) * strength)}%)`);
+    return `radial-gradient(ellipse ${w / 2}px ${h / 2}px at ${x}px ${y}px, ${color}, transparent)`;
+  });
+  return `body { background: ${[...pools, ground.base].join(', ')}; color: ${ground.ink}; }
+    .grain { position: absolute; inset: 0; background: ${NOISE}; opacity: ${ground.grain}; mix-blend-mode: overlay; pointer-events: none; }`;
+}
 
 export function escapeHtml(text) {
   return text.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
@@ -177,8 +205,7 @@ const ISOLATE = (selector) => `(() => {
     dialog::backdrop { background: transparent !important; }\`;
   document.head.append(style);
   const box = element.getBoundingClientRect();
-  // Its content may reach below its box (a dialog sized for the window it was opened in).
-  return { width: Math.ceil(box.width), height: Math.ceil(Math.max(box.height, element.scrollHeight + 2)) };
+  return { width: Math.ceil(box.width), height: Math.ceil(box.height) };
 })()`;
 
 // ---------------------------------------------------------------- server
@@ -312,9 +339,10 @@ function runNode(args) {
 
 /**
  * Builds the extension, starts the server and Edge, and archives the made-up chats. `windows` are
- * all the windows that will be shown, so their pages can be worked out while the harness is loaded.
+ * all the windows that will be shown, so their pages can be worked out while the harness is loaded,
+ * and `iconNames` the extension's icons to draw outside its pages.
  */
-export async function openStudio(windows) {
+export async function openStudio(windows, iconNames = []) {
   await runNode(['scripts/build.mjs', '--release']);
   const harness = await build({ entryPoints: [path.join(root, 'scripts/store/harness.ts')], bundle: true, format: 'iife', target: ['chrome116'], write: false, logLevel: 'warning' });
   const virtual = new Map([
@@ -336,6 +364,7 @@ export async function openStudio(windows) {
   };
 
   const sources = new Map();
+  let icons = {};
   try {
     await page.send('Page.enable');
     await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }, { name: 'prefers-reduced-motion', value: 'reduce' }] });
@@ -357,6 +386,7 @@ export async function openStudio(windows) {
     const counts = await page.evaluate(`storeHarness.seed(${JSON.stringify(pictures)})`);
     console.log('Archived', Object.entries(counts).map(([title, n]) => `${title} (${n})`).join(', '));
     for (const w of windows) sources.set(w, typeof w.page === 'string' ? w.page : await page.evaluate(`(${w.page.toString()})(storeHarness)`));
+    icons = await page.evaluate(`storeHarness.icons(${JSON.stringify(iconNames)})`);
   } catch (error) {
     await close();
     throw error;
@@ -365,6 +395,8 @@ export async function openStudio(windows) {
   return {
     page,
     close,
+    /** The SVG of each icon named to openStudio, from the extension's own set (src/ui/icons.ts). */
+    icons,
     /** The address of a window's page, at its zoom, for its iframe. */
     frameSrc: (w) => withZoom(sources.get(w), w.zoom ?? 1),
     /**
@@ -390,7 +422,7 @@ export async function openStudio(windows) {
           let box = await page.evaluate(inWindow(ISOLATE(w.isolate)));
           for (let pass = 0; pass < 4; pass++) {
             await page.evaluate(`(() => { const f = ${frame}; f.classList.add('isolated'); f.style.width = '${box.width}px'; f.style.height = '${box.height}px'; })()`);
-            const next = await page.evaluate(inWindow(`(() => { const e = document.querySelector('[data-isolated]'); const r = e.getBoundingClientRect(); return { width: Math.ceil(r.width), height: Math.ceil(Math.max(r.height, e.scrollHeight + 2)) }; })()`));
+            const next = await page.evaluate(inWindow(`(() => { const r = document.querySelector('[data-isolated]').getBoundingClientRect(); return { width: Math.ceil(r.width), height: Math.ceil(r.height) }; })()`));
             if (next.width === box.width && next.height === box.height) break;
             box = next;
           }
