@@ -151,23 +151,6 @@ export const GROUNDS = {
     shadow: '0 0 0 1px rgb(21 36 58 / 8%), 0 1px 2px rgb(21 36 58 / 6%), 0 8px 18px rgb(26 52 100 / 7%), 0 24px 48px rgb(26 52 100 / 10%), 0 56px 100px rgb(26 52 100 / 12%)',
     grain: 0.05,
   },
-  /**
-   * The brand blue in a lit room: a deeper blue running to navy, a wide bloom of light behind the
-   * product that falls off softly (`falloff`), the corners left in shadow (`vignette`), and longer,
-   * darker shadows under the windows, offset down as if the light were above. No grain: the browser
-   * dithers its gradients, and a texture here showed as faint lines.
-   */
-  ambient: {
-    base: 'linear-gradient(135deg, #2757a9 0%, #214a97 30%, #183b7a 62%, #0e2452 100%)',
-    light: 'rgb(128 170 240 / 64%)',
-    falloff: true,
-    vignette: 'radial-gradient(ellipse 85% 85% at 55% 45%, transparent 55%, rgb(4 13 38 / 42%) 100%)',
-    ink: '#ffffff',
-    accent: '#bbd6ff',
-    muted: '#dbe6f8',
-    shadow: '0 2px 4px rgb(3 10 30 / 24%), 0 12px 24px rgb(3 10 30 / 22%), 0 30px 60px rgb(3 10 30 / 30%), 0 60px 120px rgb(3 10 30 / 34%)',
-    grain: 0,
-  },
 };
 
 /** Fine grey noise, tiled. */
@@ -178,17 +161,14 @@ const NOISE = `url("data:image/svg+xml,${encodeURIComponent(
 /**
  * The CSS of a stage's ground (put `<div class="grain"></div>` first in its body): the gradient,
  * each light in `lights` ({ x, y, w, h } in pixels, an ellipse `w` by `h` centred there,
- * `strength` 0 to 1) over it, the ground's vignette over those, and the grain over all of them,
- * under everything else. A ground with `falloff` fades its lights as light does, bright at the
- * middle and long at the edge, rather than evenly.
+ * `strength` 0 to 1) over it, and the grain over both, under everything else.
  */
 export function groundCss(ground, lights = []) {
   const pools = lights.map(({ x, y, w, h, strength = 1 }) => {
-    const alpha = (share) => ground.light.replace(/\/ ([\d.]+)%\)/, (_, a) => `/ ${Math.round(Number(a) * strength * share * 10) / 10}%)`);
-    const stops = ground.falloff ? `${alpha(1)} 0%, ${alpha(0.62)} 28%, ${alpha(0.28)} 55%, ${alpha(0.08)} 80%, transparent 100%` : `${alpha(1)}, transparent`;
-    return `radial-gradient(ellipse ${w / 2}px ${h / 2}px at ${x}px ${y}px, ${stops})`;
+    const color = ground.light.replace(/\/ ([\d.]+)%\)/, (_, a) => `/ ${Math.round(Number(a) * strength)}%)`);
+    return `radial-gradient(ellipse ${w / 2}px ${h / 2}px at ${x}px ${y}px, ${color}, transparent)`;
   });
-  return `body { background: ${[...(ground.vignette ? [ground.vignette] : []), ...pools, ground.base].join(', ')}; color: ${ground.ink}; }
+  return `body { background: ${[...pools, ground.base].join(', ')}; color: ${ground.ink}; }
     .grain { position: absolute; inset: 0; background: ${NOISE}; opacity: ${ground.grain}; mix-blend-mode: overlay; pointer-events: none; }`;
 }
 
@@ -359,10 +339,9 @@ function runNode(args) {
 
 /**
  * Builds the extension, starts the server and Edge, and archives the made-up chats. `windows` are
- * all the windows that will be shown, so their pages can be worked out while the harness is loaded,
- * and `iconNames` the extension's icons to draw outside its pages.
+ * all the windows that will be shown, so their pages can be worked out while the harness is loaded.
  */
-export async function openStudio(windows, iconNames = []) {
+export async function openStudio(windows) {
   await runNode(['scripts/build.mjs', '--release']);
   const harness = await build({ entryPoints: [path.join(root, 'scripts/store/harness.ts')], bundle: true, format: 'iife', target: ['chrome116'], write: false, logLevel: 'warning' });
   const virtual = new Map([
@@ -384,7 +363,6 @@ export async function openStudio(windows, iconNames = []) {
   };
 
   const sources = new Map();
-  let icons = {};
   try {
     await page.send('Page.enable');
     await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }, { name: 'prefers-reduced-motion', value: 'reduce' }] });
@@ -406,7 +384,6 @@ export async function openStudio(windows, iconNames = []) {
     const counts = await page.evaluate(`storeHarness.seed(${JSON.stringify(pictures)})`);
     console.log('Archived', Object.entries(counts).map(([title, n]) => `${title} (${n})`).join(', '));
     for (const w of windows) sources.set(w, typeof w.page === 'string' ? w.page : await page.evaluate(`(${w.page.toString()})(storeHarness)`));
-    icons = await page.evaluate(`storeHarness.icons(${JSON.stringify(iconNames)})`);
   } catch (error) {
     await close();
     throw error;
@@ -415,8 +392,6 @@ export async function openStudio(windows, iconNames = []) {
   return {
     page,
     close,
-    /** The SVG of each icon named to openStudio, from the extension's own set (src/ui/icons.ts). */
-    icons,
     /** The address of a window's page, at its zoom, for its iframe. */
     frameSrc: (w) => withZoom(sources.get(w), w.zoom ?? 1),
     /**

@@ -14,15 +14,42 @@ const out = path.join(root, 'store');
 const SHOT = { width: 1280, height: 800 };
 
 /**
- * The four formats the save dialog offers, with the extension's own icon for each (src/ui/save-form.ts)
- * and a restrained colour of their own, so they can be told apart at a glance. They are equals, so
- * their cards share one size and layout.
+ * The four formats the save dialog offers (src/ui/save-form.ts), each drawn as a sheet of paper with
+ * a folded corner: a pale tint of its own running into a stronger one, a line drawing of what it
+ * holds (a printer for the PDF, which the browser prints; lines of text; braces for JSON; a zip for
+ * the ZIP package) and its name in the deep shade of the same tint, so each can be told apart at a
+ * glance. The sheets lean a few degrees either way and cast their shadows down and to the right.
+ * Their names are large text, 3.6:1 or more on their paper.
  */
-const FORMATS = [
-  { name: 'PDF', label: 'Ready to share', icon: 'printer', color: '#ff9f93' },
-  { name: 'TXT', label: 'Plain text', icon: 'file-text', color: '#c9d7ee' },
-  { name: 'JSON', label: 'Structured data', icon: 'file-braces', color: '#ffd27a' },
-  { name: 'ZIP', label: 'Markdown and images', icon: 'file-archive', color: '#86e0cb' },
+const DOCUMENTS = [
+  {
+    name: 'PDF',
+    paper: ['#fff6f3', '#f9d6ce', '#efafa5'],
+    ink: '#a5303b',
+    glyph: '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
+    place: { x: 640, y: 118, turn: -7 },
+  },
+  {
+    name: 'TXT',
+    paper: ['#ffffff', '#eef2f8', '#d6dfec'],
+    ink: '#46566f',
+    glyph: '<path d="M4 5h16"/><path d="M4 10h16"/><path d="M4 15h16"/><path d="M4 20h10"/>',
+    place: { x: 922, y: 92, turn: 6 },
+  },
+  {
+    name: 'JSON',
+    paper: ['#f7f3ff', '#ded3fb', '#c4b2f2'],
+    ink: '#5c36b0',
+    glyph: '<path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/>',
+    place: { x: 648, y: 432, turn: -4 },
+  },
+  {
+    name: 'ZIP',
+    paper: ['#f2fbf8', '#cbefe4', '#9fdbca'],
+    ink: '#156653',
+    glyph: '<path d="M12 1.5v2.5"/><path d="M12 6.5v2.5"/><rect x="8.75" y="11.5" width="6.5" height="10" rx="1.5"/><path d="M12 15v3"/>',
+    place: { x: 930, y: 410, turn: 7 },
+  },
 ];
 
 /**
@@ -37,8 +64,8 @@ const IMAGES = [
     // The core job: a capture running, the popup whole beside the words, in a pool of light.
     file: 'screenshot-1-history.png',
     size: SHOT,
-    ground: 'ambient',
-    lights: [{ x: 930, y: 400, w: 1320, h: 1120 }, { x: 180, y: 160, w: 900, h: 640, strength: 0.2 }],
+    ground: 'blue',
+    lights: [{ x: 930, y: 400, w: 980, h: 820 }],
     copy: { x: 72, width: 520 },
     headline: ['Capture the whole chat.', '*Not just the screen.*'],
     text: 'Archive the entire conversation, or only a recent period.',
@@ -60,23 +87,25 @@ const IMAGES = [
     ],
   },
   {
-    // What comes out: the four formats as cards, on the deep ground, the words beside them.
+    // What comes out: the four formats as sheets of paper, two by two, the words beside them.
     file: 'screenshot-3-export.png',
     size: SHOT,
     ground: 'deep',
-    lights: [{ x: 904, y: 400, w: 900, h: 760 }, { x: 160, y: 120, w: 700, h: 500, strength: 0.5 }],
-    copy: { x: 72, width: 420 },
+    lights: [{ x: 922, y: 400, w: 1000, h: 840 }, { x: 160, y: 120, w: 700, h: 500, strength: 0.5 }],
+    copy: { x: 72, width: 460 },
+    // A short headline beside a large group of sheets: set larger than the others, so the two weigh alike.
+    type: { h1: [56, 64], p: [21, 32] },
     headline: ['Your chats.', '*Your format.*'],
-    text: 'Four formats, from a PDF to share to data you can import again.',
-    cards: { x: 600, y: 190, width: 296, height: 200, gap: 16 },
+    text: 'From shareable documents\nto structured conversation data.',
+    documents: true,
     windows: [],
   },
   {
     // Recovery: the popup whole, under a centred line, with the light on its Resume button.
     file: 'screenshot-4-resume.png',
     size: SHOT,
-    ground: 'ambient',
-    lights: [{ x: 640, y: 490, w: 1500, h: 1080 }, { x: 640, y: 40, w: 1100, h: 320, strength: 0.2 }],
+    ground: 'blue',
+    lights: [{ x: 640, y: 640, w: 1000, h: 520 }, { x: 1180, y: 60, w: 700, h: 420, strength: 0.45 }],
     copy: { x: 72, y: 52, width: 1136, align: 'center' },
     headline: ['Interrupted? *Pick up where you left off.*'],
     text: 'Resume fills the gap and stores each message only once.',
@@ -98,8 +127,8 @@ const IMAGES = [
     // side, so the names and counts stay in view and nothing is cut mid-column.
     file: 'tile-1400x560.png',
     size: { width: 1400, height: 560 },
-    ground: 'ambient',
-    lights: [{ x: 1000, y: 280, w: 1400, h: 960 }, { x: 160, y: 120, w: 900, h: 520, strength: 0.2 }],
+    ground: 'blue',
+    lights: [{ x: 1030, y: 300, w: 1100, h: 760 }],
     lockup: true,
     copy: { x: 88, width: 480 },
     headline: ['Your Teams chats.', '*Yours to keep.*'],
@@ -123,8 +152,8 @@ const IMAGES = [
     file: 'video-thumbnail.png',
     size: { width: 1280, height: 720 },
     scale: 1.5,
-    ground: 'ambient',
-    lights: [{ x: 880, y: 420, w: 1360, h: 1060 }, { x: 160, y: 140, w: 860, h: 560, strength: 0.2 }],
+    ground: 'blue',
+    lights: [{ x: 920, y: 380, w: 1000, h: 760 }],
     lockup: true,
     big: true,
     copy: { x: 80, width: 470 },
@@ -136,21 +165,20 @@ const IMAGES = [
   },
 ];
 
-/** The four format cards, two by two, at `cards`. */
-function cardsHtml(cards, icons) {
-  return FORMATS.map((format, i) => {
-    const left = cards.x + (i % 2) * (cards.width + cards.gap);
-    const top = cards.y + Math.floor(i / 2) * (cards.height + cards.gap);
-    return `<div class="card" style="left: ${left}px; top: ${top}px; width: ${cards.width}px; height: ${cards.height}px; --tint: ${format.color};">
-      <div class="glyph">${icons[format.icon]}</div>
-      <div class="name">${escapeHtml(format.name)}</div>
-      <div class="label">${escapeHtml(format.label)}</div>
-    </div>`;
-  }).join('');
+/** The four sheets. The shadow is on the outer box, so it follows the sheet's cut corner. */
+function documentsHtml() {
+  return DOCUMENTS.map(({ name, paper, ink, glyph, place }) => `<div class="sheet" style="left: ${place.x}px; top: ${place.y}px; rotate: ${place.turn}deg;">
+      <div class="paper" style="background: linear-gradient(160deg, ${paper[0]} 0%, ${paper[1]} 55%, ${paper[2]} 100%); color: ${ink};">
+        <div class="fold-shade"></div>
+        <div class="fold" style="background: linear-gradient(225deg, ${paper[0]} 30%, ${paper[2]} 100%);"></div>
+        <svg viewBox="0 0 24 24" aria-hidden="true">${glyph}</svg>
+        <div class="format">${escapeHtml(name)}</div>
+      </div>
+    </div>`).join('');
 }
 
-/** An image's page: the ground, the words, any cards, and each window as a frame of the extension's page. */
-function stagePage(scene, frameSrc, icons) {
+/** An image's page: the ground, the words, any sheets, and each window as a frame of the extension's page. */
+function stagePage(scene, frameSrc) {
   const { size, copy } = scene;
   const ground = GROUNDS[scene.ground];
   const logo = toSvg(128, 128, LOGO.shapes.slice(1), 'Logo');
@@ -165,10 +193,11 @@ function stagePage(scene, frameSrc, icons) {
     const center = copy.align === 'center';
     const column = copy.y === undefined ? 'top: 0; bottom: 0; justify-content: center;' : `top: ${copy.y}px;`;
     const lockup = scene.lockup ? `<div class="lockup">${logo}<span>Teams Chat Scraper</span></div>` : '';
-    const text = scene.text ? `<p>${escapeHtml(scene.text)}</p>` : '';
+    const text = scene.text ? `<p>${scene.text.split('\n').map(escapeHtml).join('<br>')}</p>` : '';
     words = `<div class="copy" style="left: ${copy.x}px; width: ${copy.width}px; ${column} align-items: ${center ? 'center' : 'flex-start'}; text-align: ${center ? 'center' : 'left'};">${lockup}<h1>${scene.headline.map(lit).join('<br>')}</h1>${text}</div>`;
   }
-  const h1 = scene.big ? [84, 88] : scene.lockup ? [56, 64] : [46, 54];
+  const h1 = scene.type?.h1 ?? (scene.big ? [84, 88] : scene.lockup ? [56, 64] : [46, 54]);
+  const p = scene.type?.p ?? [20, 30];
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
     html, body { margin: 0; width: ${size.width}px; height: ${size.height}px; overflow: clip; }
     body { position: relative; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
@@ -176,34 +205,32 @@ function stagePage(scene, frameSrc, icons) {
     .copy { position: absolute; display: flex; flex-direction: column; }
     h1 { margin: 0; font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 600; font-size: ${h1[0]}px; line-height: ${h1[1]}px; }
     .accent { color: ${ground.accent}; }
-    p { margin: 16px 0 0; font-size: 20px; line-height: 30px; color: ${ground.muted}; }
+    p { margin: 16px 0 0; font-size: ${p[0]}px; line-height: ${p[1]}px; color: ${ground.muted}; }
     .lockup { display: flex; align-items: center; gap: 12px; margin-bottom: ${scene.big ? 36 : 32}px; font-size: 21px; line-height: 28px; font-weight: 600; }
     .lockup svg { width: 40px; height: 40px; display: block; margin: -4px; }
     .mark svg { position: absolute; left: ${size.width / 2 - 112}px; top: ${size.height / 2 - 110}px; width: 224px; height: 224px; }
     .window { position: absolute; display: block; border: 0; background: #f5f5f7; box-shadow: ${ground.shadow}; }
     .window.isolated { background: transparent; }
-    /* Cards: a faint lit surface with a hairline edge and a highlight along the top, the format's colour
-       only in its icon and a soft wash in the top corner. */
-    .card { position: absolute; box-sizing: border-box; padding: 28px 28px 0; border-radius: 14px;
-      background: radial-gradient(260px 200px at 0 0, color-mix(in srgb, var(--tint) 13%, transparent), transparent), linear-gradient(180deg, rgb(255 255 255 / 8%), rgb(255 255 255 / 3.5%));
-      box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), inset 0 0 0 1px rgb(255 255 255 / 9%), 0 2px 4px rgb(2 9 26 / 20%), 0 20px 44px rgb(2 9 26 / 32%); }
-    .glyph { width: 56px; height: 56px; border-radius: 12px; display: grid; place-items: center; color: var(--tint); background: color-mix(in srgb, var(--tint) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 26%, transparent); }
-    .glyph svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-    .name { margin-top: 22px; font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 600; font-size: 30px; line-height: 36px; color: #ffffff; }
-    .label { margin-top: 4px; font-size: 17px; line-height: 24px; color: ${ground.muted}; }
+    /* A sheet: 200 by 248, its top right corner folded over. */
+    .sheet { position: absolute; width: 200px; height: 248px; filter: drop-shadow(12px 16px 12px rgb(4 14 40 / 42%)) drop-shadow(2px 3px 3px rgb(4 14 40 / 22%)); }
+    .paper { position: relative; width: 100%; height: 100%; border-radius: 6px; clip-path: polygon(0 0, calc(100% - 48px) 0, 100% 48px, 100% 100%, 0 100%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 55%); }
+    .fold, .fold-shade { position: absolute; top: 0; right: 0; width: 48px; height: 48px; clip-path: polygon(0 0, 0 100%, 100% 100%); border-bottom-left-radius: 4px; }
+    .fold-shade { background: rgb(4 14 40 / 14%); translate: -3px 3px; }
+    .paper svg { position: absolute; left: 68px; top: 58px; width: 64px; height: 64px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .format { position: absolute; left: 0; right: 0; top: 150px; text-align: center; font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 700; font-size: 38px; line-height: 44px; letter-spacing: 0.02em; }
   </style></head><body>
     <div class="grain"></div>
     ${words}
     ${scene.mark ? `<div class="mark">${logo}</div>` : ''}
-    ${scene.cards ? cardsHtml(scene.cards, icons) : ''}
+    ${scene.documents ? documentsHtml() : ''}
     ${windows}
   </body></html>`;
 }
 
-const studio = await openStudio(IMAGES.flatMap((scene) => scene.windows), FORMATS.map((format) => format.icon));
+const studio = await openStudio(IMAGES.flatMap((scene) => scene.windows));
 try {
   for (const scene of IMAGES) {
-    await studio.stage(`/store/${scene.file.replace('.png', '.html')}`, stagePage(scene, studio.frameSrc, studio.icons), scene.size, scene.windows, scene.scale ?? 1);
+    await studio.stage(`/store/${scene.file.replace('.png', '.html')}`, stagePage(scene, studio.frameSrc), scene.size, scene.windows, scene.scale ?? 1);
     await writeFile(path.join(out, scene.file), await studio.page.screenshot());
     console.log(`Wrote store/${scene.file}`);
   }
