@@ -27,7 +27,7 @@ The screenshots and the large tile set the extension's real pages, enlarged and 
 
 ### Screenshot captions
 
-Optional in Partner Center. Screen readers read them, so they are worth the minute. One per screenshot, in order:
+Optional in Partner Center. One per screenshot, in order:
 
 1. Pictures people post are saved with their messages and shown in place.
 2. A full-history capture: it scrolls back through the chat and saves the pictures as it goes.
