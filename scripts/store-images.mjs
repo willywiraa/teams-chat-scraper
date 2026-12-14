@@ -90,8 +90,9 @@ const IMAGES = [
     // What comes out: the four formats as sheets of paper, two by two, the words beside them.
     file: 'screenshot-3-export.png',
     size: SHOT,
-    ground: 'deep',
-    lights: [{ x: 904, y: 400, w: 900, h: 760 }, { x: 160, y: 120, w: 700, h: 500, strength: 0.5 }],
+    // The brand blue of the full-history and Resume images, its pool of light behind the sheets.
+    ground: 'blue',
+    lights: [{ x: 884, y: 390, w: 980, h: 820 }],
     copy: { x: 72, width: 460 },
     // A short headline beside a large group of sheets: set larger than the others, so the two weigh alike.
     type: { h1: [56, 64], p: [21, 32] },
