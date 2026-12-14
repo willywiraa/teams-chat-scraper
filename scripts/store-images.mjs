@@ -91,7 +91,7 @@ const IMAGES = [
     file: 'screenshot-3-export.png',
     size: SHOT,
     ground: 'deep',
-    lights: [{ x: 922, y: 400, w: 1000, h: 840 }, { x: 160, y: 120, w: 700, h: 500, strength: 0.5 }],
+    lights: [{ x: 904, y: 400, w: 900, h: 760 }, { x: 160, y: 120, w: 700, h: 500, strength: 0.5 }],
     copy: { x: 72, width: 460 },
     // A short headline beside a large group of sheets: set larger than the others, so the two weigh alike.
     type: { h1: [56, 64], p: [21, 32] },
@@ -101,15 +101,18 @@ const IMAGES = [
     windows: [],
   },
   {
-    // Recovery: the popup whole, under a centred line, with the light on its Resume button.
+    // Recovery, before and after: the run that stopped, offering Resume, and the same chat resumed,
+    // past what was archived and into its gap. The arrow between them is the click.
     file: 'screenshot-4-resume.png',
     size: SHOT,
     ground: 'blue',
     lights: [{ x: 640, y: 640, w: 1000, h: 520 }, { x: 1180, y: 60, w: 700, h: 420, strength: 0.45 }],
     copy: { x: 72, y: 52, width: 1136, align: 'center' },
     headline: ['Interrupted? *Pick up where you left off.*'],
-    text: 'Resume fills the gap and stores each message only once.',
-    windows: [popupWindow('resume', { zoom: 1.4, x: 374, width: 532, y: undefined, bottom: 40 })],
+    text: 'Continue unfinished captures without starting over.',
+    windows: [popupWindow('resume', { zoom: 1.1, x: 128, width: 418, y: 192 }), popupWindow('resuming', { zoom: 1.1, x: 734, width: 418, y: 192 })],
+    captions: ['Before resuming', 'After resuming'],
+    arrow: true,
   },
   {
     // The archive: the whole width of the chat list beside the words, running off the bottom only.
@@ -123,8 +126,10 @@ const IMAGES = [
     windows: [archiveWindow({ zoom: 0.95, x: 470, y: 96, width: 770, height: 760 })],
   },
   {
-    // The large tile: the name, what it is for, and the archive with the save dialog over its right
-    // side, so the names and counts stay in view and nothing is cut mid-column.
+    // The large tile: the name, what it is for, and the extension's three surfaces in layers: the
+    // archive behind for context (its header, filters and column names in view), the save dialog over
+    // its rows on the right, and the capture popup in front on the left, the eye's first stop. The two
+    // meet over the table, so no row shows in pieces, and reach a little below the archive's foot.
     file: 'tile-1400x560.png',
     size: { width: 1400, height: 560 },
     ground: 'blue',
@@ -134,8 +139,12 @@ const IMAGES = [
     headline: ['Your Teams chats.', '*Yours to keep.*'],
     text: 'Capture, archive and export your conversations. Stored on your own computer.',
     windows: [
-      archiveWindow({ zoom: 0.9, x: 600, y: 60, width: 772, height: 560 }),
-      saveDialogWindow({ zoom: 0.85, x: 950, y: 168, width: 476, height: 600 }),
+      archiveWindow({ zoom: 0.8, x: 580, y: 40, width: 772, height: 488 }),
+      // Side by side, the popup and the dialog are as wide as the archive's table (600 to 1332), so
+      // together they cover its rows; the popup only touches the dialog's empty edge. The dialog is as
+      // wide as its window less 32 pixels: 444 here, where its formats sit two by two.
+      saveDialogWindow({ zoom: 0.85, x: 944, y: 190, width: 476, height: 600 }),
+      popupWindow('capture', { zoom: 0.92, x: 596, width: 350, y: 180 }),
     ],
   },
   {
@@ -211,6 +220,10 @@ function stagePage(scene, frameSrc) {
     .mark svg { position: absolute; left: ${size.width / 2 - 112}px; top: ${size.height / 2 - 110}px; width: 224px; height: 224px; }
     .window { position: absolute; display: block; border: 0; background: #f5f5f7; box-shadow: ${ground.shadow}; }
     .window.isolated { background: transparent; }
+    .caption { position: absolute; transform: translateX(-50%); white-space: nowrap; font-size: 18px; line-height: 24px; font-weight: 600; color: ${ground.muted}; }
+    /* The arrow: a quiet ring of light with a line arrow, the step from one state to the next. */
+    .arrow { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; display: grid; place-items: center; background: rgb(255 255 255 / 12%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 28%), 0 8px 20px rgb(4 18 46 / 20%); color: #ffffff; }
+    .arrow svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     /* A sheet: 200 by 248, its top right corner folded over. */
     .sheet { position: absolute; width: 200px; height: 248px; filter: drop-shadow(12px 16px 12px rgb(4 14 40 / 42%)) drop-shadow(2px 3px 3px rgb(4 14 40 / 22%)); }
     .paper { position: relative; width: 100%; height: 100%; border-radius: 6px; clip-path: polygon(0 0, calc(100% - 48px) 0, 100% 48px, 100% 100%, 0 100%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 55%); }
@@ -224,6 +237,26 @@ function stagePage(scene, frameSrc) {
     ${scene.mark ? `<div class="mark">${logo}</div>` : ''}
     ${scene.documents ? documentsHtml() : ''}
     ${windows}
+    ${(scene.captions ?? []).map((caption, i) => `<div class="caption" data-under="${i}">${escapeHtml(caption)}</div>`).join('')}
+    ${scene.arrow ? `<div class="arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></div>` : ''}
+    <script>
+      // Captions centred under their windows, below the taller one; the arrow centred between the first two.
+      window.placeParts = () => {
+        const frames = [...document.querySelectorAll('iframe.window')];
+        const bottom = Math.max(...frames.map((f) => f.offsetTop + f.offsetHeight));
+        for (const caption of document.querySelectorAll('.caption')) {
+          const f = frames[Number(caption.dataset.under)];
+          caption.style.left = f.offsetLeft + f.offsetWidth / 2 + 'px';
+          caption.style.top = bottom + 22 + 'px';
+        }
+        const arrow = document.querySelector('.arrow');
+        if (arrow) {
+          const [a, b] = frames;
+          arrow.style.left = (a.offsetLeft + a.offsetWidth + b.offsetLeft) / 2 + 'px';
+          arrow.style.top = (Math.min(a.offsetTop, b.offsetTop) + bottom) / 2 + 'px';
+        }
+      };
+    </script>
   </body></html>`;
 }
 
@@ -231,6 +264,7 @@ const studio = await openStudio(IMAGES.flatMap((scene) => scene.windows));
 try {
   for (const scene of IMAGES) {
     await studio.stage(`/store/${scene.file.replace('.png', '.html')}`, stagePage(scene, studio.frameSrc), scene.size, scene.windows, scene.scale ?? 1);
+    await studio.page.evaluate('window.placeParts?.()');
     await writeFile(path.join(out, scene.file), await studio.page.screenshot());
     console.log(`Wrote store/${scene.file}`);
   }

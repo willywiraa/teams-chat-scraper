@@ -86,6 +86,14 @@
     start: () => ({ state: 'idle', conversation: stores, conversationError: null, visibleMessages: 34, evidence: null, session: null, progress: null, lastResult: null }),
     // A capture of Store operations, begun a moment ago.
     started: () => running(stores, { startedAt: new Date(Date.now() - 1000).toISOString() }, {}),
+    // Project Alpha's interrupted run, resumed 9 minutes ago: it has passed the 2,486 messages archived
+    // since 19 Aug 2025 and is in the gap, with 184 of its messages captured so far.
+    resuming: () =>
+      running(alpha, { startedAt: new Date(Date.now() - (9 * 60 + 5) * 1000).toISOString(), resumeOf: 'store-alpha-run' }, {
+        counters: counters({ passes: 412, uniqueSeen: 2670, inserted: 184, unchanged: 2486, gapsDetected: 2, imagesSaved: 21 }),
+        oldestReached: new Date(2025, 6, 24, 15, 40).toISOString(),
+        newestReached: new Date(2026, 11, 11, 17, 52).toISOString(),
+      }),
     // Project Alpha's interrupted run, resumed a moment ago.
     resumed: () => running(alpha, { startedAt: new Date(Date.now() - 2000).toISOString() }, {}),
     // A capture of the full history 18 minutes in, at about 66 messages a minute (a scroll step

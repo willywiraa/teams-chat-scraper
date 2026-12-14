@@ -66,9 +66,10 @@ const POPUP_READY = {
   start: `!document.getElementById('capture-box')?.hidden && Boolean(document.getElementById('btn-start'))`,
   capture: `document.getElementById('run-seen')?.textContent === '1,186' && document.getElementById('status-count')?.textContent !== ''`,
   resume: `!document.getElementById('resume-box')?.hidden && document.getElementById('resume-text')?.textContent.length > 0`,
+  resuming: `document.getElementById('run-seen')?.textContent === '2,670' && document.getElementById('status-count')?.textContent !== ''`,
 };
 
-/** The popup in one of stub.js's scenes: before a capture, a capture running, or Resume offered. */
+/** The popup in one of stub.js's scenes: before a capture, a capture running, Resume offered, or a run resumed. */
 export const popupWindow = (scene, place) => ({ page: `/popup.html?scene=${scene}`, fit: true, y: 'middle', ...place, ready: POPUP_READY[scene] });
 
 /** The PDF of that chat on the save page, at the checkout picture. Keeps that place as `storePreviewTop`. */
