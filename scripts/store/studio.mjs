@@ -143,6 +143,19 @@ export const GROUNDS = {
     shadow: '0 1px 2px rgb(2 9 26 / 30%), 0 8px 18px rgb(2 9 26 / 22%), 0 26px 52px rgb(2 9 26 / 26%), 0 56px 110px rgb(2 9 26 / 30%)',
     grain: 0.11,
   },
+  /**
+   * The small tile's own: the brand blue running to a dark navy, its edges in shadow, for one
+   * spotlight behind the logo. No grain, which shows as faint lines at this size.
+   */
+  spotlight: {
+    base: 'radial-gradient(ellipse 72% 78% at 50% 47%, transparent 45%, rgb(5 12 34 / 34%) 100%), linear-gradient(135deg, #2861b4 0%, #214f9c 30%, #183a78 62%, #101f47 100%)',
+    light: 'rgb(116 162 238 / 40%)',
+    ink: '#ffffff',
+    accent: '#bbd6ff',
+    muted: '#e3ecfb',
+    shadow: 'none',
+    grain: 0,
+  },
   light: {
     base: 'linear-gradient(165deg, #fafcff 0%, #f3f7fd 45%, #e8eff9 100%)',
     light: 'rgb(56 116 214 / 13%)',

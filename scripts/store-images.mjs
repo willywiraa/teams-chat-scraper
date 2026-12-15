@@ -149,11 +149,12 @@ const IMAGES = [
     ],
   },
   {
-    // The small tile: the mark alone, in a pool of light. No words, so it holds whatever the name.
+    // The small tile: the mark alone, in a spotlight. No words, so it holds whatever the name.
     file: 'tile-440x280.png',
     size: { width: 440, height: 280 },
-    ground: 'blue',
-    lights: [{ x: 220, y: 138, w: 460, h: 340 }],
+    ground: 'spotlight',
+    // Two pools on one centre, a wide faint one and a tighter one, so the light falls off as light does.
+    lights: [{ x: 220, y: 136, w: 250, h: 210, strength: 0.6 }, { x: 220, y: 136, w: 430, h: 340, strength: 0.7 }],
     mark: true,
     windows: [],
   },
