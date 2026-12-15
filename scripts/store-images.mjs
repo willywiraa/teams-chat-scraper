@@ -69,7 +69,7 @@ const IMAGES = [
     lights: [{ x: 930, y: 400, w: 980, h: 820 }],
     copy: { x: 72, width: 520 },
     headline: ['Capture the whole chat.', '*Not just the screen.*'],
-    text: 'Archive the entire conversation, or only a recent period.',
+    text: 'Archive the entire conversation, or only a recent period. Turn on one setting to keep it going while you use other tabs or minimise Edge.',
     windows: [popupWindow('capture', { zoom: 1.55, x: 636, width: 589 })],
   },
   {
@@ -141,12 +141,12 @@ const IMAGES = [
     headline: ['Your Teams chats.', '*Yours to keep.*'],
     text: 'Capture, archive and export your conversations. Stored on your own computer.',
     windows: [
-      archiveWindow({ zoom: 0.8, x: 580, y: 40, width: 772, height: 488 }),
+      archiveWindow({ zoom: 0.8, x: 580, y: 18, width: 772, height: 488 }),
       // Side by side, the popup and the dialog are as wide as the archive's table (600 to 1332), so
       // together they cover its rows; the popup only touches the dialog's empty edge. The dialog is as
       // wide as its window less 32 pixels: 444 here, where its formats sit two by two.
-      saveDialogWindow({ zoom: 0.85, x: 944, y: 190, width: 476, height: 600 }),
-      popupWindow('capture', { zoom: 0.92, x: 596, width: 350, y: 180 }),
+      saveDialogWindow({ zoom: 0.85, x: 944, y: 168, width: 476, height: 600 }),
+      popupWindow('capture', { zoom: 0.92, x: 596, width: 350, y: 158 }),
     ],
   },
   {
@@ -181,7 +181,7 @@ const IMAGES = [
     headline: ['Capture.', 'Archive.', '*Export.*'],
     windows: [
       archiveWindow({ zoom: 0.85, x: 600, y: 64, width: 800, height: 720 }),
-      popupWindow('capture', { zoom: 1.12, x: 520, width: 426, y: undefined, bottom: 40 }),
+      popupWindow('capture', { zoom: 1.12, x: 520, width: 426, y: undefined, bottom: 22 }),
     ],
   },
 ];

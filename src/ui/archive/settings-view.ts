@@ -111,7 +111,7 @@ export function buildSettings(): void {
     checkField('saveImages', 'Keep the pictures shown in messages while capturing (the copy Teams already displays). Without them, no saved file can include pictures.'),
     checkField(
       'captureInBackground',
-      'Keep capturing while you use other tabs. Edge asks you to allow this first. It then keeps drawing the Teams tab while it is hidden, as Teams loads no messages otherwise; the picture of the tab is not read, saved or sent.',
+      'Keep capturing while you use other tabs. Edge asks you to allow this first. It then keeps drawing the Teams tab while it is hidden or Edge is minimised, as Teams loads no messages otherwise; the picture of the tab is not read, saved or sent. Keep the Teams tab itself open.',
     ),
     checkField('pauseWhenHidden', 'Pause while the Teams tab is hidden and not kept drawn (recommended: Teams loads no messages then)'),
   );

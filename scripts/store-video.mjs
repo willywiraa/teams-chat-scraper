@@ -63,7 +63,7 @@ const SCENES = [
     duration: 7.5,
     copy: { x: 64, width: 520 },
     headline: ['Capture the whole chat.', '*Not just the screen.*'],
-    text: 'Choose the full history and start. It scrolls back through the chat for you.',
+    text: 'Choose the full history and start. It scrolls back through the chat for you, and with one setting on it keeps going while you use other tabs.',
     windows: [{ ...popup('start', { zoom: 0.95, width: 361, x: 740, y: 26 }), at: 0.3, from: 'right' }],
     pointer: [
       [0.7, { x: 1190, y: 690 }],
