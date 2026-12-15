@@ -49,57 +49,33 @@ Optional in Partner Center. One per screenshot, in order:
 
 ### Description
 
-> Teams Chat Scraper saves the Microsoft Teams chats you open in Teams Web to your own browser, with the pictures in them, so you keep a complete copy you can read, search and save as a file.
->
-> **Pictures included.** Screenshots, photos and diagrams people post in a chat are saved with the messages that show them, not left behind as broken links. They appear in place on the archive page, in the PDF and in the ZIP package, and a picture posted several times is stored once.
->
-> **The whole history, not only what is on screen.** Choose new messages since the last update, the last 24 hours, 7 or 30 days, everything from a date, or the full history. The extension scrolls the chat back as you would, so Teams loads older messages, and captures each one once.
->
-> **Long chats finish.** A capture of thousands of messages can run for hours: it keeps the computer awake while it runs, waits for a slow Teams to load older messages instead of stopping early, and goes back for messages it passed when the chat jumps elsewhere (a search result, a quoted message). If it is interrupted, Resume continues where it stopped, passing what is already archived quickly.
->
-> **Carry on with your work while it runs.** Turn on *Keep capturing while you use other tabs* in Settings and allow it when Edge asks. A capture you start from the toolbar button then goes on while you use another tab, work in another window or minimise Edge; Teams may mark new messages in that chat as read meanwhile. With the setting off, it pauses while the Teams tab is hidden and continues when you come back. Either way, leave the Teams tab open: closing the tab or Edge interrupts the capture. What it captured is kept, and Resume continues it the next time you open the chat.
->
-> **Everything a message holds.** Text with its paragraphs and links, sender and exact time, replies and the message they quote, mentions, reactions, attachment names and links, and edits with the earlier versions kept.
->
-> **Files for people and for knowledge systems.** Save a chat as a PDF, plain text, JSON, or a ZIP package with a Markdown transcript, one record per message and the pictures as files, ready to load into a knowledge base or an AI assistant. Updates add only new messages, and every message keeps the same id, so nothing is stored twice.
->
-> **An archive page.** Browse and search your chats and their messages, see which ones are complete or have gaps, merge two entries of the same chat, and save any chat again. Back up now saves every chat in one ZIP package, which Import restores.
->
-> **Your sign-in stays as it is.** No Microsoft Graph API, no app registration and no admin consent. It reads only what Teams already shows your account. It never reads passwords, tokens or cookies, never calls Teams or Microsoft APIs, and never changes anything in Teams.
->
-> **Everything stays on your computer.** There is no server, no account and no analytics. Removing the extension deletes the archive, so back it up first.
->
-> Teams Chat Scraper works with Teams Web in Edge, not with the Teams desktop app. It reads Teams' page as displayed, so a Teams update can need a selector change before capture works again; Settings → Advanced takes one without an update of the extension.
->
-> Teams Chat Scraper is an independent extension. It is not made by, endorsed by or affiliated with Microsoft. Microsoft Teams is a trademark of the Microsoft group of companies.
+It leaves out what the screenshots already show.
 
-### Shorter description
+```text
+Teams Chat Scraper saves the Microsoft Teams chats you can already open in Teams Web to your own computer, so you can read, search and export them later.
 
-The same facts in fewer words, leaving out what the screenshots show. Use one of the two, not both.
+More than the message text
+Each message keeps its sender, exact time, replies, mentions, reactions and edits. Attachments are saved as names and links, not as the files themselves.
 
-> Teams Chat Scraper saves the Microsoft Teams chats you can already open in Teams Web to your own computer, so you can read, search and export them later.
->
-> **More than the message text**
-> Each message keeps its sender, exact time, replies, mentions, reactions and edits. Attachments are saved as names and links, not as the files themselves.
->
-> **Keep working while it runs**
-> An optional setting lets a capture continue while you use other tabs or minimise Edge. With it off, the capture pauses until you return to the Teams tab.
->
-> **Easy to keep up to date**
-> Come back to a chat later and capture only the messages that are new since last time.
->
-> **Private by design**
-> It works in your existing Teams session, with no extra account, admin approval or Microsoft Graph access. Nothing is sent to a server, and there is no tracking or analytics.
->
-> **Good to know**
-> • Works with Teams Web in Microsoft Edge, not the desktop app.
-> • Keep the Teams tab open during a capture, even when you work elsewhere. Closing the tab or Edge interrupts it; Resume continues it later.
-> • Long chats can take a while.
-> • While a capture runs in the background, Teams may mark new messages in that chat as read.
-> • Removing the extension deletes its archive, so make a backup first.
-> • Changes Microsoft makes to Teams may affect capturing until an update is released.
->
-> Teams Chat Scraper is an independent extension, not affiliated with or endorsed by Microsoft.
+Keep working while it runs
+An optional setting lets a capture continue while you use other tabs or minimise Edge. With it off, the capture pauses until you return to the Teams tab.
+
+Easy to keep up to date
+Come back to a chat later and capture only the messages that are new since last time.
+
+Private by design
+It works in your existing Teams session, with no extra account, admin approval or Microsoft Graph access. Nothing is sent to a server, and there is no tracking or analytics.
+
+Good to know
+• Works with Teams Web in Microsoft Edge, not the desktop app.
+• Keep the Teams tab open during a capture, even when you work elsewhere. Closing the tab or Edge interrupts it; Resume continues it later.
+• Long chats can take a while.
+• While a capture runs in the background, Teams may mark new messages in that chat as read.
+• Removing the extension deletes its archive, so make a backup first.
+• Changes Microsoft makes to Teams may affect capturing until an update is released.
+
+Teams Chat Scraper is an independent extension, not affiliated with or endorsed by Microsoft.
+```
 
 ## Single purpose
 
