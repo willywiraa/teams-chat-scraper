@@ -1,6 +1,7 @@
 // Makes the store's images from the extension's own pages:
 //   store/screenshot-1-history.png … screenshot-5-archive.png   1280 × 800
 //   store/tile-1400x560.png, store/tile-440x280.png              the promotional tiles
+//   store/tile-440x280-spotlight.png                             another version of the small tile
 //   store/video-thumbnail.png                                    1920 × 1080, for the YouTube video
 // The logo comes from `npm run icons`. The made-up chats, the server, Edge and the grounds come from
 // scripts/store/studio.mjs.
@@ -149,8 +150,17 @@ const IMAGES = [
     ],
   },
   {
-    // The small tile: the mark alone, in a spotlight. No words, so it holds whatever the name.
+    // The small tile: the logo as an app icon resting on a pale ground. No words, so it holds whatever the name.
     file: 'tile-440x280.png',
+    size: { width: 440, height: 280 },
+    ground: 'mist',
+    lights: [{ x: 196, y: 112, w: 420, h: 320 }],
+    icon: true,
+    windows: [],
+  },
+  {
+    // The small tile's other version, kept to choose from: the mark alone, in a spotlight. No words, so it holds whatever the name.
+    file: 'tile-440x280-spotlight.png',
     size: { width: 440, height: 280 },
     ground: 'spotlight',
     // Two pools on one centre, a wide faint one and a tighter one, so the light falls off as light does.
@@ -220,6 +230,9 @@ function stagePage(scene, frameSrc) {
     .lockup { display: flex; align-items: center; gap: 12px; margin-bottom: ${scene.big ? 36 : 32}px; font-size: 21px; line-height: 28px; font-weight: 600; }
     .lockup svg { width: 40px; height: 40px; display: block; margin: -4px; }
     .mark svg { position: absolute; left: ${size.width / 2 - 112}px; top: ${size.height / 2 - 110}px; width: 224px; height: 224px; }
+    /* The logo's own tile (120 of its 128 units, corners of 26) at 150 pixels, shaded from its top left. */
+    .icon { position: absolute; left: ${size.width / 2 - 75}px; top: ${size.height / 2 - 79}px; width: 150px; height: 150px; border-radius: 32.5px; background: linear-gradient(145deg, #3475cf 0%, #1f5fbf 48%, #194a95 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), ${ground.shadow}; }
+    .icon svg { position: absolute; left: -5px; top: -5px; width: 160px; height: 160px; }
     .window { position: absolute; display: block; border: 0; background: #f5f5f7; box-shadow: ${ground.shadow}; }
     .window.isolated { background: transparent; }
     .caption { position: absolute; transform: translateX(-50%); white-space: nowrap; font-size: 18px; line-height: 24px; font-weight: 600; color: ${ground.muted}; }
@@ -237,6 +250,7 @@ function stagePage(scene, frameSrc) {
     <div class="grain"></div>
     ${words}
     ${scene.mark ? `<div class="mark">${logo}</div>` : ''}
+    ${scene.icon ? `<div class="icon">${logo}</div>` : ''}
     ${scene.documents ? documentsHtml() : ''}
     ${windows}
     ${(scene.captions ?? []).map((caption, i) => `<div class="caption" data-under="${i}">${escapeHtml(caption)}</div>`).join('')}

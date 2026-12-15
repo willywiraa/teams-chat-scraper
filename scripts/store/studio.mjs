@@ -144,7 +144,7 @@ export const GROUNDS = {
     grain: 0.11,
   },
   /**
-   * The small tile's own: the brand blue running to a dark navy, its edges in shadow, for one
+   * For the small tile's other version: the brand blue running to a dark navy, its edges in shadow, for one
    * spotlight behind the logo. No grain, which shows as faint lines at this size.
    */
   spotlight: {
@@ -154,6 +154,19 @@ export const GROUNDS = {
     accent: '#bbd6ff',
     muted: '#e3ecfb',
     shadow: 'none',
+    grain: 0,
+  },
+  /**
+   * The small tile's: off-white running to a pale blue, so the tile keeps an edge on the store's
+   * white page, with a white light behind the icon. Its shadow is the icon's.
+   */
+  mist: {
+    base: 'linear-gradient(135deg, #eef4fe 0%, #dde9fa 52%, #c3d8f5 100%)',
+    light: 'rgb(255 255 255 / 60%)',
+    ink: '#15243a',
+    accent: BRAND_BLUE,
+    muted: '#4a5b75',
+    shadow: '0 1px 2px rgb(18 44 92 / 24%), 0 6px 12px rgb(18 44 92 / 16%), 0 16px 28px rgb(18 44 92 / 20%)',
     grain: 0,
   },
   light: {
