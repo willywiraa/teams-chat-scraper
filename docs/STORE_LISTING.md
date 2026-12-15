@@ -86,6 +86,8 @@ Archive the Microsoft Teams Web chats the user opens into local browser storage,
 | `sidePanel` | Shows the capture controls in the side panel, which stays open during a long capture while the popup would close. |
 | `power` | Keeps the screen and the computer awake while a capture is running, so a long capture is not cut off by sleep. The request is released when the capture ends or is paused. |
 | `alarms` | Checks once a minute, only while the computer is kept awake, that a capture is still running, and lets the computer sleep again if its tab was closed or reloaded. |
+| `offscreen` | Opens one hidden extension page during a capture, only when **Keep capturing while you use other tabs** is on. It holds the tab capture below, which a service worker cannot. |
+| `tabCapture` (optional) | Not granted on installation. Requested only when the user turns on **Keep capturing while you use other tabs**. A browser does not draw a hidden tab, so Teams stops loading messages; a tab being captured is still drawn. The Teams tab is captured only while a run is in progress, at the smallest size and one frame a second, without sound. The stream is not displayed, read, recorded or sent. Turning the setting off removes the permission. |
 
 No remote code is loaded or run. All scripts are part of the package.
 

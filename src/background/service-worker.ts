@@ -4,10 +4,13 @@
  * so every captured batch is sent here.
  */
 import { saveTargetHash } from '../export/options';
+import { isHolderEnded, type HolderCommand, type HolderReply } from '../offscreen/messages';
 import { newId } from '../shared/ids';
-import { isBackgroundRequest, STALE_SESSION_MS, TEAMS_URL_PATTERN, type Response } from '../shared/protocol';
+import { HELD_TABS_KEY, isBackgroundRequest, STALE_SESSION_MS, TEAMS_URL_PATTERN, type Response } from '../shared/protocol';
+import { normalizeSettings, SETTINGS_STORAGE_KEY } from '../shared/settings';
 import { ArchiveRepository } from '../storage/repository';
-import { handleBackgroundRequest, syncKeepAwake, type RouterDeps } from './router';
+import { createTabHolder } from './held-tabs';
+import { handleBackgroundRequest, syncHeldTabs, syncKeepAwake, type RouterDeps } from './router';
 
 /** While the computer is kept awake, this alarm checks every minute that a capture still runs. */
 const KEEP_AWAKE_ALARM = 'keep-awake-check';
@@ -23,6 +26,44 @@ function getRepository(): Promise<ArchiveRepository> {
   }
   return repositoryPromise;
 }
+
+/** The offscreen page that holds the captured tabs; it is open only while it holds one. */
+const HOLDER_PAGE = 'offscreen.html';
+
+async function holderOpen(): Promise<boolean> {
+  return (await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT' as chrome.runtime.ContextType] })).length > 0;
+}
+
+async function askHolder(command: HolderCommand): Promise<number[]> {
+  const reply = (await chrome.runtime.sendMessage(command)) as HolderReply | undefined;
+  if (!reply?.ok) throw new Error(reply?.error ?? 'No response from the offscreen page');
+  return reply.tabs;
+}
+
+const holdTabs = createTabHolder({
+  allowed: async () => {
+    const stored = await chrome.storage.local.get(SETTINGS_STORAGE_KEY);
+    return normalizeSettings(stored[SETTINGS_STORAGE_KEY]).captureInBackground && (await chrome.permissions.contains({ permissions: ['tabCapture'] }));
+  },
+  held: async () => ((await holderOpen()) ? askHolder({ target: 'offscreen', type: 'list' }) : []),
+  hold: async (tabId) => {
+    // First the capture, which Edge may refuse: the page is only opened for one it allows.
+    const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tabId });
+    if (!(await holderOpen())) {
+      await chrome.offscreen.createDocument({
+        url: HOLDER_PAGE,
+        reasons: ['USER_MEDIA' as chrome.offscreen.Reason],
+        justification: 'Keeps the Teams tab drawn while it is hidden, so a running capture goes on. The picture is not read.',
+      });
+    }
+    await askHolder({ target: 'offscreen', type: 'hold', tabId, streamId });
+  },
+  release: async (tabId) => void (await askHolder({ target: 'offscreen', type: 'release', tabId })),
+  changed: async (tabs) => {
+    if (tabs.length === 0 && (await holderOpen())) await chrome.offscreen.closeDocument();
+    await chrome.storage.session.set({ [HELD_TABS_KEY]: tabs });
+  },
+});
 
 const deps: RouterDeps = {
   getRepository,
@@ -47,6 +88,7 @@ const deps: RouterDeps = {
       void chrome.alarms.clear(KEEP_AWAKE_ALARM);
     }
   },
+  holdTabs: (tabIds) => void holdTabs(tabIds),
 };
 
 function isTrustedSender(sender: chrome.runtime.MessageSender): boolean {
@@ -56,6 +98,11 @@ function isTrustedSender(sender: chrome.runtime.MessageSender): boolean {
 }
 
 chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse: (response: Response<unknown>) => void) => {
+  // Edge ended a capture: the popup is told, and the next heartbeat tries again.
+  if (isHolderEnded(message) && sender.id === chrome.runtime.id && !sender.tab) {
+    void chrome.storage.session.set({ [HELD_TABS_KEY]: message.tabs });
+    return false;
+  }
   if (!isBackgroundRequest(message)) return false;
   if (!isTrustedSender(sender)) {
     sendResponse({ ok: false, error: 'Request rejected: untrusted sender' });
@@ -73,6 +120,7 @@ function markStale(): void {
     .then(async (repository) => {
       await repository.markStaleSessions(Date.now(), STALE_SESSION_MS);
       await syncKeepAwake(repository, deps, Date.now());
+      await syncHeldTabs(repository, deps, Date.now());
     })
     .catch((error: unknown) => console.warn('[teams-chat-extractor] could not check stale sessions', error));
 }
@@ -82,6 +130,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
     .then(async (repository) => {
       await repository.markStaleSessions(Date.now(), 0, tabId);
       await syncKeepAwake(repository, deps, Date.now());
+      await syncHeldTabs(repository, deps, Date.now());
     })
     .catch((error: unknown) => console.warn('[teams-chat-extractor] could not close sessions of a removed tab', error));
 });

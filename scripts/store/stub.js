@@ -154,7 +154,7 @@
     runtime: {
       id: 'store-screenshots',
       getURL: (path) => new URL(path, `${location.origin}/`).href,
-      getManifest: () => ({ name: 'Teams Chat Scraper', version: params.get('version') ?? '1.11.7' }),
+      getManifest: () => ({ name: 'Teams Chat Scraper', version: params.get('version') ?? '1.12.0' }),
       openOptionsPage: async () => undefined,
       sendMessage: async () => ({ ok: false, error: 'Not available in a screenshot.' }),
       onMessage: listener,
@@ -166,6 +166,8 @@
         set: async (values) => void Object.assign(local, values),
         remove: async () => undefined,
       },
+      // The Teams tab (7, below) is kept drawn: the popup says the run goes on in other tabs.
+      session: { get: async () => ({ 'heldTabs.v1': [7] }) },
       onChanged: listener,
     },
     tabs: {

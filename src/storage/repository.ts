@@ -986,6 +986,13 @@ export class ArchiveRepository {
     return sessions.some((session) => Date.parse(session.updatedAt) > nowMs - staleMs);
   }
 
+  /** The tabs with a capture, running or paused, that sent a recent heartbeat. */
+  async capturingTabs(nowMs: number, staleMs: number): Promise<number[]> {
+    const index = this.db.transaction(STORES.sessions, 'readonly').objectStore(STORES.sessions).index(INDEXES.sessionsByStatus);
+    const sessions = (await Promise.all((['running', 'paused'] as const).map((status) => requestToPromise(index.getAll(status))))).flat() as SessionRecord[];
+    return sessions.flatMap((session) => (session.tabId !== null && Date.parse(session.updatedAt) > nowMs - staleMs ? [session.tabId] : []));
+  }
+
   /**
    * Marks running/paused sessions whose heartbeat is older than `staleMs` as interrupted
    * (tab closed, page reloaded, browser crashed). Optionally restricted to one tab.

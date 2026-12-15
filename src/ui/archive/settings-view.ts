@@ -1,6 +1,6 @@
 /**
- * Settings on the archive page: General (scrolling speed, pictures, pausing, your name, date
- * order, run limits) and Advanced (collapsed: every scrolling and waiting value, re-reading by
+ * Settings on the archive page: General (scrolling speed, pictures, capturing in the background,
+ * pausing, your name, date order, run limits) and Advanced (collapsed: every scrolling and waiting value, re-reading by
  * default, selector overrides). The theme is in the page's header: it applies at once, while
  * these wait for Save settings.
  *
@@ -109,8 +109,16 @@ export function buildSettings(): void {
       ),
     ),
     checkField('saveImages', 'Keep the pictures shown in messages while capturing (the copy Teams already displays). Without them, no saved file can include pictures.'),
-    checkField('pauseWhenHidden', 'Pause while the Teams tab is hidden (recommended: background tabs are throttled)'),
+    checkField(
+      'captureInBackground',
+      'Keep capturing while you use other tabs. Edge asks you to allow this first. It then keeps drawing the Teams tab while it is hidden, as Teams loads no messages otherwise; the picture of the tab is not read, saved or sent.',
+    ),
+    checkField('pauseWhenHidden', 'Pause while the Teams tab is hidden and not kept drawn (recommended: Teams loads no messages then)'),
   );
+  byId('captureInBackground').addEventListener('change', (event) => {
+    const box = event.target as HTMLInputElement;
+    if (box.checked) void askForBackground(box);
+  });
   byId('settings-fields').replaceChildren(
     ...ADVANCED_NUMBERS.map(numberField),
     checkField('rescanByDefault', 'Re-read archived parts at normal speed by default (the popup’s option under Options)'),
@@ -140,6 +148,23 @@ export function buildSettings(): void {
   });
 }
 
+/** What a capture in the background needs; asked for only when it is turned on. */
+const BACKGROUND_PERMISSION: chrome.permissions.Permissions = { permissions: ['tabCapture'] };
+
+/** Must be called straight from the click: Edge asks only then. */
+async function askForBackground(box: HTMLInputElement): Promise<void> {
+  try {
+    if (await chrome.permissions.request(BACKGROUND_PERMISSION)) {
+      settingsMessage('Allowed. Click "Save settings" to turn it on, then start captures from the toolbar button on the Teams tab.');
+      return;
+    }
+    settingsMessage('Not turned on: Edge was not allowed to keep the Teams tab drawn. Captures still pause while you use other tabs.');
+  } catch (error) {
+    settingsMessage(`Could not ask Edge: ${errorText(error)}`, 'error');
+  }
+  box.checked = false;
+}
+
 /** The speed select shows the preset the scrolling values match, and Custom only when they match none. */
 function showSpeed(): void {
   const values = Object.fromEntries(SPEED_KEYS.map((key) => [key, Number(byId<HTMLInputElement>(key).value)])) as Pick<ScrapeSettings, (typeof SPEED_KEYS)[number]>;
@@ -155,6 +180,7 @@ function fillSettings(settings: ScrapeSettings): void {
   for (const { key } of NUMBER_FIELDS) byId<HTMLInputElement>(key).value = String(settings[key]);
   byId<HTMLInputElement>('selfDisplayName').value = settings.selfDisplayName;
   byId<HTMLSelectElement>('dateOrder').value = settings.dateOrder;
+  byId<HTMLInputElement>('captureInBackground').checked = settings.captureInBackground;
   byId<HTMLInputElement>('pauseWhenHidden').checked = settings.pauseWhenHidden;
   byId<HTMLInputElement>('saveImages').checked = settings.saveImages;
   byId<HTMLInputElement>('rescanByDefault').checked = settings.rescanByDefault;
@@ -167,6 +193,7 @@ function readSettings(): { settings: ScrapeSettings; adjusted: string[] } {
   for (const { key } of NUMBER_FIELDS) raw[key] = byId<HTMLInputElement>(key).value;
   raw.selfDisplayName = byId<HTMLInputElement>('selfDisplayName').value;
   raw.dateOrder = byId<HTMLSelectElement>('dateOrder').value;
+  raw.captureInBackground = byId<HTMLInputElement>('captureInBackground').checked;
   raw.pauseWhenHidden = byId<HTMLInputElement>('pauseWhenHidden').checked;
   raw.saveImages = byId<HTMLInputElement>('saveImages').checked;
   raw.rescanByDefault = byId<HTMLInputElement>('rescanByDefault').checked;
@@ -195,6 +222,8 @@ async function saveSettings(): Promise<void> {
     return;
   }
   await chrome.storage.local.set({ [SETTINGS_STORAGE_KEY]: settingsForStorage(settings) });
+  // Turned off, the permission goes too.
+  if (!settings.captureInBackground) await chrome.permissions.remove(BACKGROUND_PERMISSION).catch(() => false);
   fillSettings(settings);
   settingsMessage(
     `Saved. New settings apply to the next run.${adjusted.length > 0 ? ` Adjusted to the allowed range: ${adjusted.join('; ')}.` : ''}`,
@@ -209,7 +238,10 @@ let filled = false;
 /** Fills the form with the stored settings, once: after that it keeps what is being edited. */
 export async function showSettings(openAdvanced: boolean): Promise<void> {
   if (!filled) {
-    fillSettings(await loadSettings());
+    const settings = await loadSettings();
+    // Taken back on Edge's own extensions page: the box shows that it is off.
+    if (settings.captureInBackground) settings.captureInBackground = await chrome.permissions.contains(BACKGROUND_PERMISSION);
+    fillSettings(settings);
     filled = true;
   }
   if (openAdvanced) byId<HTMLDetailsElement>('settings-advanced').open = true;

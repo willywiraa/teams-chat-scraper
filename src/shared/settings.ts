@@ -34,7 +34,12 @@ export interface ScrapeSettings {
   incrementalOverlap: number;
   /** An update re-reads the archive this many days back from the last update (late edits and replies). */
   updateOverlapDays: number;
-  /** Pause automatically while the Teams tab is hidden (background tabs are throttled by the browser). */
+  /**
+   * Keep a capture going while another tab is in front, by having Edge draw the Teams tab all the
+   * same (background/held-tabs.ts). Needs the optional `tabCapture` permission, asked for when it is turned on.
+   */
+  captureInBackground: boolean;
+  /** Pause automatically while the Teams tab is hidden and not drawn (Teams loads nothing then). */
   pauseWhenHidden: boolean;
   /** Save the images displayed in messages (the copy Teams already shows) into the archive. */
   saveImages: boolean;
@@ -79,6 +84,7 @@ export const DEFAULT_SETTINGS: Readonly<ScrapeSettings> = Object.freeze({
   maxDurationMinutes: 360,
   incrementalOverlap: 8,
   updateOverlapDays: 2,
+  captureInBackground: false,
   pauseWhenHidden: true,
   saveImages: true,
   rescanByDefault: false,
@@ -132,6 +138,7 @@ export function normalizeSettings(input: unknown): ScrapeSettings {
   for (const key of ['maxNoProgressPasses', 'maxStallPasses', 'maxSteps', 'incrementalOverlap', 'updateOverlapDays'] as const) {
     result[key] = Math.round(result[key]);
   }
+  if (typeof source.captureInBackground === 'boolean') result.captureInBackground = source.captureInBackground;
   if (typeof source.pauseWhenHidden === 'boolean') result.pauseWhenHidden = source.pauseWhenHidden;
   if (typeof source.saveImages === 'boolean') result.saveImages = source.saveImages;
   if (typeof source.rescanByDefault === 'boolean') result.rescanByDefault = source.rescanByDefault;

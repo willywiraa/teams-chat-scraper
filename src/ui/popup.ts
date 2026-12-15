@@ -6,6 +6,7 @@
 import { saveTargetHash, type SaveChoices, type TimeRange } from '../export/options';
 import { capturePlan, updateAnchor, type CaptureChoice } from '../shared/capture';
 import {
+  HELD_TABS_KEY,
   STALE_SESSION_MS,
   TEAMS_URL_PATTERN,
   type ContentCommand,
@@ -59,6 +60,8 @@ let resumable: SessionRecord | null = null;
 let archivedFrom: number | null = null;
 let busy = false;
 let settings: ScrapeSettings = { ...DEFAULT_SETTINGS };
+/** The Teams tabs kept drawn while another tab is in front (background/held-tabs.ts). */
+let heldTabs: number[] = [];
 /** The re-read option is preset from the settings once; after that it is the user's choice. */
 let rescanPreset = false;
 /** Set by **Start another capture instead**: the capture choices replace Resume for this chat. */
@@ -80,6 +83,16 @@ async function loadSettings(): Promise<void> {
     settings = normalizeSettings(stored[SETTINGS_STORAGE_KEY]);
   } catch {
     settings = { ...DEFAULT_SETTINGS };
+  }
+}
+
+async function loadHeldTabs(): Promise<void> {
+  try {
+    const stored = await chrome.storage.session.get(HELD_TABS_KEY);
+    const tabs: unknown = stored[HELD_TABS_KEY];
+    heldTabs = Array.isArray(tabs) ? tabs.filter((id): id is number => typeof id === 'number') : [];
+  } catch {
+    heldTabs = [];
   }
 }
 
@@ -143,6 +156,7 @@ async function refresh(): Promise<void> {
       else showView('message', `Cannot reach the Teams page: ${errorText(error)}`);
       return;
     }
+    if (status.state !== 'idle') await loadHeldTabs();
     showView('main');
     renderStatus(status);
     await renderArchive(status);
@@ -264,6 +278,7 @@ function renderProgress(status: ContentStatus): void {
   const save = status.session?.save ?? null;
   setText('run-save', save ? `Saves ${fileNoun(save)} when the capture ends.` : '');
   setHidden('run-save', !save);
+  renderTabLine(status);
   const warnings = byId('run-warnings');
   warnings.replaceChildren(...(progress?.warnings ?? []).slice(0, 3).map((w) => el('li', {}, w)));
   warnings.hidden = (progress?.warnings.length ?? 0) === 0;
@@ -272,6 +287,22 @@ function renderProgress(status: ContentStatus): void {
   setHidden('btn-continue', !paused);
   byId<HTMLButtonElement>('btn-pause').disabled = status.state !== 'running';
   byId<HTMLButtonElement>('btn-stop').disabled = status.state === 'stopping';
+}
+
+/** A run is given this long to have its tab held before the popup says that it is not. */
+const HOLD_GRACE_MS = 3000;
+
+/** Whether the run goes on while another tab is in front, and if not, what to do about it. */
+function renderTabLine(status: ContentStatus): void {
+  const held = tab?.id !== undefined && heldTabs.includes(tab.id);
+  const age = status.session ? Date.now() - Date.parse(status.session.startedAt) : 0;
+  let text = '';
+  if (held) text = 'Keeps going while you use other tabs.';
+  else if (settings.captureInBackground) text = age > HOLD_GRACE_MS ? 'Pauses in other tabs for now. To keep it going, click the extension’s toolbar button on this tab and wait a few seconds.' : '';
+  else if (settings.pauseWhenHidden) text = 'Pauses while you use other tabs.';
+  setText('run-tab-text', text);
+  setHidden('run-tab', text === '');
+  setHidden('btn-background', held || settings.captureInBackground);
 }
 
 /** The run in progress, named as in the capture choice. */
@@ -629,6 +660,7 @@ function wire(): void {
   byId('btn-pause').addEventListener('click', () => void command('content/pause'));
   byId('btn-continue').addEventListener('click', () => void command('content/resume'));
   byId('btn-stop').addEventListener('click', () => void command('content/stop'));
+  byId('btn-background').addEventListener('click', () => void openArchive({ view: 'home', section: 'settings' }));
   byId('btn-archive').append(icon('open'));
   byId('btn-panel').append(icon('panel'));
   byId('btn-archive').addEventListener('click', () => void openArchive(null));

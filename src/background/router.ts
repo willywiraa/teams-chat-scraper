@@ -34,6 +34,8 @@ export interface RouterDeps {
   openSaveTab?: (sessionId: string, openerTabId: number | null) => Promise<void>;
   /** Keeps the screen and the computer awake (true) or lets them sleep again (false). */
   keepAwake?: (awake: boolean) => void;
+  /** Keeps these tabs, and no others, drawn while another tab is in front (see held-tabs.ts). Does not wait for it. */
+  holdTabs?: (tabIds: number[]) => void;
 }
 
 export interface RequestContext {
@@ -135,6 +137,16 @@ export async function syncKeepAwake(repository: ArchiveRepository, deps: Pick<Ro
   }
 }
 
+/** Keeps the tabs with a capture drawn while they are hidden, and lets go of those without one. */
+export async function syncHeldTabs(repository: ArchiveRepository, deps: Pick<RouterDeps, 'holdTabs' | 'staleSessionMs'>, nowMs: number): Promise<void> {
+  if (!deps.holdTabs) return;
+  try {
+    deps.holdTabs(await repository.capturingTabs(nowMs, deps.staleSessionMs));
+  } catch {
+    // It only helps a run along: without it the run pauses while its tab is hidden.
+  }
+}
+
 /** A message time (epoch ms) from a request, or null. */
 function optionalTime(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
@@ -202,6 +214,7 @@ export async function handleBackgroundRequest(
       };
       await repository.createSession(session);
       await syncKeepAwake(repository, deps, now.getTime());
+      await syncHeldTabs(repository, deps, now.getTime());
       return {
         sessionId: session.sessionId,
         conversationKey,
@@ -300,6 +313,7 @@ export async function handleBackgroundRequest(
         { skipIfEnded: true },
       );
       await syncKeepAwake(repository, deps, now.getTime());
+      await syncHeldTabs(repository, deps, now.getTime());
       return { recorded: updated !== null };
     }
 
@@ -330,6 +344,7 @@ export async function handleBackgroundRequest(
         endedAt: nowIso,
       });
       await syncKeepAwake(repository, deps, now.getTime());
+      await syncHeldTabs(repository, deps, now.getTime());
       // Once per run: an end reported again (a retry) does not open a second page.
       let savingFile = false;
       if (session?.save && session.endedAt === null && deps.openSaveTab && savesFileAfter(request.status, request.stopReason)) {

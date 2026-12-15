@@ -18,9 +18,10 @@ const entryPoints = {
   archive: 'src/ui/archive.ts',
   save: 'src/ui/save.ts',
   theme: 'src/ui/theme-boot.ts',
+  offscreen: 'src/offscreen/offscreen.ts',
 };
 
-const staticFiles = ['src/ui/popup.html', 'src/ui/archive.html', 'src/ui/save.html', 'src/ui/ui.css'];
+const staticFiles = ['src/ui/popup.html', 'src/ui/archive.html', 'src/ui/save.html', 'src/ui/ui.css', 'src/offscreen/offscreen.html'];
 
 async function copyStatic() {
   const pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));

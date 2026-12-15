@@ -67,7 +67,10 @@ While a run is active, the popup shows progress and **Pause**, **Continue** and 
 
 For long chats, click the side panel button at the top right of the popup (next to the archive button). The panel stays open while you work, unlike the popup.
 
-**Keep the Teams tab visible.** Edge slows down background tabs, so the extraction pauses on its own while the tab is hidden and continues when you return. You can change this in the settings. Putting Teams in its own window works well.
+**Using other tabs during a run.** Edge doesn't draw a hidden tab, and Teams then loads no messages, so by default a run pauses while the Teams tab is hidden and continues when you return. To keep it going, turn on **Keep capturing while you use other tabs** in the settings (the popup's **Keep it going in other tabs…** opens them), allow it when Edge asks, and click **Save settings**. Then start the capture from the extension's toolbar button on the Teams tab. It also goes on when another window covers Edge, or Edge is minimised, and the popup says *Keeps going while you use other tabs.* Keep the Teams tab open, with the same chat in it.
+
+- Edge's question says that the extension could read and change data on all websites. That is Edge's fixed wording for capturing a tab; the extension still has access to Teams Web only. It captures the Teams tab only during a run, and never reads, saves or sends the picture. Turning the setting off gives the permission back.
+- Teams takes the tab for shown, so new messages in the open chat may count as read while the run goes on.
 
 **The computer stays awake during a run.** While a capture runs, the extension asks Edge to keep the screen and the computer awake, so they don't go to sleep in the middle of it; when the run ends or you pause it, they sleep as usual again. It can't stop a laptop from shutting down or hibernating on a flat battery, or from sleeping when its lid is closed: for a long run, plug it in and leave the lid open.
 
@@ -111,7 +114,8 @@ The pages follow the Windows light or dark theme (*Same as Windows*), or *Light*
 | Your display name | (empty) | Teams doesn't show your own name next to your messages. Enter it to record it as their sender. Your messages are marked as yours either way. |
 | Date order used by Teams | auto | Order of numeric dates shown by Teams (for example 1/2/2024). It is used only when no exact timestamp is available. |
 | Keep the pictures shown in messages | on | Keeps the pictures displayed in messages in the archive while capturing. See [Images](#images). Without them, no saved file can include pictures, whatever **Pictures** says. |
-| Pause while the Teams tab is hidden | on | See above. |
+| Keep capturing while you use other tabs | off | See [above](#options-and-progress). Asks for an optional permission (`tabCapture`). |
+| Pause while the Teams tab is hidden and not kept drawn | on | See above. Off, a run goes on in a hidden tab where Teams loads nothing, and can stop too early. |
 
 **Advanced** (collapsed)
 
