@@ -58,7 +58,7 @@ Under **Include in the file**, tick what it holds: pictures, file attachments, r
 
 ### Options and progress
 
-The status bar at the bottom of the popup says whether it reaches the Teams tab and how many messages are on screen; during a run, the phase, the time so far and the messages seen. Under **Options**, **Re-read archived parts at normal speed** reads archived stretches again, with their images, instead of passing them quickly. Use it to pick up edits and deletions in older messages. The setting *Re-read archived parts by default* presets it. When the popup finds no chat or no messages, it says what to try.
+The status bar at the bottom of the popup says whether it reaches the Teams tab and how many messages are on screen; during a run, the phase, the time so far and the messages seen. Under **Options**, **Re-read archived parts at normal speed** reads archived stretches again, with their images, instead of passing them quickly. Use it to pick up edits and deletions in older messages, and pictures that are missing from them. The setting *Re-read archived parts by default* presets it. When the popup finds no chat or no messages, it says what to try.
 
 During a run, the progress and **Stop** take the place of the capture controls. For a period, a bar shows how far back the run has reached; for the full history, whose beginning is unknown until it is reached, the popup says how far back it has got. The popup also says which file the run will save. Afterwards the result says what was captured and saved, and links to the chat in the archive.
 
@@ -203,6 +203,8 @@ When **Keep the pictures shown in messages** is on (the default), every picture 
 - An image is named by the SHA-256 hash of its bytes. The same picture shown twice is stored once.
 - Teams usually displays a preview size, so the saved copy may be smaller than the original upload.
 - Images the browser doesn't allow the extension to read (shown from another site without permission), images that never finish loading, and images above **Largest image to save** aren't saved. Their name and link are kept, the run counts them as *not saved*, and a warning explains why.
+- Teams shows an empty 1×1 picture until the real one has loaded. The run waits for the real one; a picture that never arrives counts as *not saved*.
+- Versions before 1.12.1 could save that empty picture instead, and kept it for the message even after the real one was read. Version 1.12.1 removes these empty pictures from the archive once, when it is installed, and leaves them out of older files it imports. To get the missing pictures, run **Full history** (or a **Date range**) with **Re-read archived parts** on.
 - Emoji are kept as text, not as images.
 - A picture is read once per run. Pictures of archived messages that are shown unchanged are taken from the archive instead of being read again; **Re-read archived parts** reads them again.
 - Saved images are included in JSON files (as base64) and ZIP packages (as files), and restored by **Import archive…**. A PDF shows each picture in its message; a text file with pictures is a ZIP with the pictures as files.

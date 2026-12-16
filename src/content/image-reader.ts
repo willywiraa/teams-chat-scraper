@@ -6,7 +6,7 @@
  * failed. Uses DOM APIs only; fetch and canvas are injectable for tests.
  */
 import type { ImageReader, ImageReadOutcome, ReadImage } from '../scraper/images';
-import { normalizeImageMimeType, sniffImageMimeType } from '../shared/images';
+import { isStandIn, normalizeImageMimeType, sniffImageMimeType } from '../shared/images';
 
 export interface PageImageReaderOptions {
   fetch?: (input: string, init?: RequestInit) => Promise<Response>;
@@ -122,6 +122,7 @@ export function createPageImageReader(options: PageImageReaderOptions = {}): Ima
       const src = img.currentSrc || img.src;
       if (!src) return { status: 'pending' };
       const size = { width: img.naturalWidth || null, height: img.naturalHeight || null };
+      if (isStandIn(size)) return { status: 'stand-in' };
       const fetched = await fetchImage(src, maxBytes, size);
       if (fetched.status !== 'unavailable') return fetched;
       return drawImage(img, maxBytes);

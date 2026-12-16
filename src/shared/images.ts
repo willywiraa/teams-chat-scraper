@@ -20,6 +20,14 @@ export function imageKey(conversationKey: string, imageId: string): string {
   return `${conversationKey}#img:${imageId}`;
 }
 
+/**
+ * The empty 1×1 picture Teams shows in place of one it has not loaded yet. Every unloaded
+ * picture of a chat shares it, so it says nothing about the message it is in.
+ */
+export function isStandIn(size: { width: number | null; height: number | null }): boolean {
+  return size.width !== null && size.height !== null && size.width <= 1 && size.height <= 1;
+}
+
 export function isImageMimeType(value: unknown): value is string {
   return typeof value === 'string' && MIME_PATTERN.test(value);
 }

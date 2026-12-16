@@ -26,7 +26,7 @@ import {
   type StoredMessage,
   type UpsertStatus,
 } from '../shared/types';
-import { imageKey } from '../shared/images';
+import { imageKey, isStandIn } from '../shared/images';
 import { normalizeTitleKey } from '../extractor/conversation';
 import {
   cleanDisplayName,
@@ -45,7 +45,7 @@ import {
 } from './conversation-identity';
 import { caughtUp, mergeAllCoverage } from './coverage';
 import { openDatabase, prefixRange, readLast, requestToPromise, transactionDone } from './idb';
-import { absorbDuplicate, mergeImported, mergeObservation } from './merge';
+import { absorbDuplicate, mergeImported, mergeObservation, unlinkImages } from './merge';
 import { CANDIDATE_TEXT_LIMIT, findReplyTarget, normalizeForMatch, type ReplyCandidate } from './reply-resolver';
 import { DB_NAME, DB_VERSION, INDEXES, STORES, upgradeArchiveDb } from './schema';
 
@@ -147,6 +147,9 @@ const MAX_CONTRADICTION_READ = 400;
 const ACTIVE_STATUSES = ['running', 'paused'] as const;
 /** Final statuses reported by the tab itself (unlike 'interrupted', which the background infers). */
 const ENDED_STATUSES: readonly SessionStatus[] = ['completed', 'stopped', 'failed'];
+
+/** Set in the meta store once `removeStandIns` has gone through the whole archive. */
+const STAND_INS_REMOVED_KEY = 'stand-ins-removed';
 
 const journalKey = (sourceKey: string) => `${MERGE_JOURNAL_PREFIX}${sourceKey}`;
 const journalRange = () => IDBKeyRange.bound(MERGE_JOURNAL_PREFIX, `${MERGE_JOURNAL_PREFIX}￿`);
@@ -829,10 +832,46 @@ export class ArchiveRepository {
   // ------------------------------------------------------------------ images
 
   /**
-   * Stores images of one conversation in one transaction. Idempotent: an image id is the hash of
-   * its bytes, so an image that is already archived is left as it is (`unchanged`).
-   * Returns the outcome per image id.
+   * Removes the stand-ins (see `isStandIn`) that versions before 1.12.1 saved as pictures, and the
+   * links to them, so those pictures count as not saved and a run that shows them again reads
+   * them. Goes through the archive once; if interrupted, the next call continues. Returns how
+   * many messages were changed.
    */
+  async removeStandIns(): Promise<number> {
+    const marker = this.db.transaction(STORES.meta, 'readonly').objectStore(STORES.meta).getKey(STAND_INS_REMOVED_KEY);
+    if ((await requestToPromise(marker)) !== undefined) return 0;
+    let changed = 0;
+    for (const { conversationKey } of await this.listConversations()) {
+      const standIns = (await this.imageCatalog(conversationKey)).filter(isStandIn);
+      if (standIns.length === 0) continue;
+      const ids = new Set(standIns.map((image) => image.imageId));
+      for await (const page of this.messagePages(conversationKey)) {
+        const keys = page.filter((message) => unlinkImages(message, ids) !== message).map((message) => message.key);
+        if (keys.length === 0) continue;
+        const tx = this.db.transaction(STORES.messages, 'readwrite');
+        const done = transactionDone(tx);
+        const store = tx.objectStore(STORES.messages);
+        for (const key of keys) {
+          // Read again: a running capture may have written the message since.
+          const message = (await requestToPromise(store.get(key))) as StoredMessage | undefined;
+          if (message) await requestToPromise(store.put(unlinkImages(message, ids)));
+        }
+        await done;
+        changed += keys.length;
+      }
+      // Last, so an interrupted run finds them again.
+      const tx = this.db.transaction(STORES.images, 'readwrite');
+      const done = transactionDone(tx);
+      for (const image of standIns) tx.objectStore(STORES.images).delete(image.key);
+      await done;
+    }
+    const tx = this.db.transaction(STORES.meta, 'readwrite');
+    const done = transactionDone(tx);
+    tx.objectStore(STORES.meta).put({ key: STAND_INS_REMOVED_KEY });
+    await done;
+    return changed;
+  }
+
   /**
    * The saved images of archived messages, by message key: messages of the conversation that
    * have at least one attachment with a saved image. A run then need not read those images again.
@@ -856,6 +895,11 @@ export class ArchiveRepository {
     return found;
   }
 
+  /**
+   * Stores images of one conversation in one transaction. Idempotent: an image id is the hash of
+   * its bytes, so an image that is already archived is left as it is (`unchanged`).
+   * Returns the outcome per image id.
+   */
   async putImages(conversationKey: string, images: readonly StoredImage[]): Promise<Record<string, ImageSaveStatus>> {
     const statuses: Record<string, ImageSaveStatus> = {};
     if (images.length === 0) return statuses;

@@ -9,11 +9,11 @@
  */
 import { identityEvidence, MAX_EVIDENCE_MESSAGES } from '../extractor/page-parser';
 import { newId as randomId } from '../shared/ids';
-import { decodeImagePayload, imageBytesError, MAX_IMAGE_BYTES } from '../shared/images';
+import { decodeImagePayload, imageBytesError, isStandIn, MAX_IMAGE_BYTES } from '../shared/images';
 import type { ConversationIdentity, ConversationRecord, IdentityEvidence, StoredImage, StoredMessage } from '../shared/types';
 import { rekeyImage, rekeyMessage, withConversationAliases } from '../storage/conversation-identity';
 import { toStoredImage } from '../storage/images';
-import { normalizeStoredMessage } from '../storage/merge';
+import { normalizeStoredMessage, unlinkImages } from '../storage/merge';
 import type { ArchiveRepository, ImportResult } from '../storage/repository';
 import { ImportValidationError, parseArchiveExport, validateConversationFields, validateExportHeader, validateImageFields, validateMessage, type ExportedImageV1 } from './format';
 import { scanArchiveJson } from './json-scanner';
@@ -91,9 +91,21 @@ class ConversationImport {
     private readonly summary: ArchiveImportSummary,
     private readonly entry: ConversationRecord,
     private readonly incomingKey: string,
+    private readonly standIns: ReadonlySet<string>,
   ) {}
 
-  static async start(repository: ArchiveRepository, record: ConversationRecord, evidence: IdentityEvidence, summary: ArchiveImportSummary, options: ImportOptions): Promise<ConversationImport> {
+  /**
+   * `standIns`: ids of the file's images that are only Teams' stand-in for a picture (saved by
+   * versions before 1.12.1). They are left out, with the links to them.
+   */
+  static async start(
+    repository: ArchiveRepository,
+    record: ConversationRecord,
+    evidence: IdentityEvidence,
+    standIns: ReadonlySet<string>,
+    summary: ArchiveImportSummary,
+    options: ImportOptions,
+  ): Promise<ConversationImport> {
     const { messages: _messages, images: _images, ...fields } = record as ConversationRecord & { messages?: unknown; images?: unknown };
     const incomingKey = fields.conversationKey;
     const resolution = await repository.resolveConversation(identityOf(fields), evidence);
@@ -105,7 +117,7 @@ class ConversationImport {
       else summary.keptSeparate++;
     }
     await repository.beginImport(entry);
-    return new ConversationImport(repository, summary, entry, incomingKey);
+    return new ConversationImport(repository, summary, entry, incomingKey, standIns);
   }
 
   private get key(): string {
@@ -113,8 +125,9 @@ class ConversationImport {
   }
 
   async images(images: StoredImage[]): Promise<void> {
-    if (images.length === 0) return;
-    const placed = this.key === this.incomingKey ? images : images.map((image) => rekeyImage(image, this.key));
+    const pictures = images.filter((image) => !this.standIns.has(image.imageId));
+    if (pictures.length === 0) return;
+    const placed = this.key === this.incomingKey ? pictures : pictures.map((image) => rekeyImage(image, this.key));
     const statuses = await this.repository.putImages(this.key, placed);
     for (const status of Object.values(statuses)) {
       if (status === 'inserted') this.summary.imagesInserted++;
@@ -122,8 +135,9 @@ class ConversationImport {
     }
   }
 
-  async messages(messages: StoredMessage[]): Promise<void> {
-    if (messages.length === 0) return;
+  async messages(incoming: StoredMessage[]): Promise<void> {
+    if (incoming.length === 0) return;
+    const messages = this.standIns.size === 0 ? incoming : incoming.map((message) => unlinkImages(message, this.standIns));
     const placed = this.key === this.incomingKey ? messages : messages.map((message) => rekeyMessage(normalizeStoredMessage(message), this.incomingKey, this.key));
     const result = await this.repository.importMessages(this.key, placed);
     this.summary.inserted += result.inserted;
@@ -153,13 +167,18 @@ export async function importArchive(repository: ArchiveRepository, input: string
   const summary = emptySummary();
   for (const [ci, conversation] of archive.conversations.entries()) {
     const { messages, images: _images, ...record } = conversation;
-    const writer = await ConversationImport.start(repository, record, identityEvidence(messages), summary, options);
+    const images = imagesByConversation[ci] ?? [];
+    const writer = await ConversationImport.start(repository, record, identityEvidence(messages), standInIds(images), summary, options);
     // Images first: imported messages may refer to them.
-    await writer.images(imagesByConversation[ci] ?? []);
+    await writer.images(images);
     for (let start = 0; start < messages.length; start += WRITE_BATCH) await writer.messages(messages.slice(start, start + WRITE_BATCH));
     await writer.finish();
   }
   return summary;
+}
+
+function standInIds(images: ReadonlyArray<Pick<StoredImage, 'imageId' | 'width' | 'height'>>): Set<string> {
+  return new Set(images.filter(isStandIn).map((image) => image.imageId));
 }
 
 async function storedImageOf(conversationKey: string, image: ExportedImageV1, exportedAt: string, at: string): Promise<StoredImage> {
@@ -190,6 +209,7 @@ interface CheckedConversation {
   record: ConversationRecord;
   evidence: IdentityEvidence;
   messages: number;
+  standIns: Set<string>;
 }
 
 /** First pass over a JSON export: checks every record and picture, without writing. */
@@ -201,7 +221,7 @@ async function checkJsonFile(file: Blob, options: ImportOptions): Promise<{ expo
   let fields: Record<string, unknown> = {};
   let evidence = new EvidenceBuffer();
   let messageKeys = new Set<string>();
-  let imageKeys: Array<{ value: unknown; at: string }> = [];
+  let imageKeys: Array<{ value: ExportedImageV1; at: string }> = [];
   let messages = 0;
   const checkHeader = () => {
     if (headerChecked) return;
@@ -255,7 +275,7 @@ async function checkJsonFile(file: Blob, options: ImportOptions): Promise<{ expo
           if (messageKey !== key) throw new ImportValidationError(`${where}: a message's conversationKey does not match its conversation`);
         }
         for (const { value, at } of imageKeys) validateImageFields(value, key, at);
-        checked.push({ record: fields as unknown as ConversationRecord, evidence: evidence.evidence(), messages: event.messages });
+        checked.push({ record: fields as unknown as ConversationRecord, evidence: evidence.evidence(), messages: event.messages, standIns: standInIds(imageKeys.map(({ value }) => value)) });
         break;
       }
     }
@@ -283,7 +303,7 @@ async function importJsonFile(repository: ArchiveRepository, file: Blob, options
     switch (event.type) {
       case 'conversation-start': {
         const checked = conversations[event.index] as CheckedConversation;
-        writer = await ConversationImport.start(repository, checked.record, checked.evidence, summary, options);
+        writer = await ConversationImport.start(repository, checked.record, checked.evidence, checked.standIns, summary, options);
         break;
       }
       case 'message':
@@ -437,18 +457,18 @@ async function importPackage(repository: ArchiveRepository, file: Blob, options:
       count++;
       if (++messages % 2000 === 0) options.onProgress?.({ phase: 'checking', conversations: checked.length, messages });
     }
-    for await (const _image of packageImages(pkg, entry.folder, entry.conversationKey, exportedAt)) {
-      // Each picture is read and checked against its SHA-256.
-    }
-    checked.push({ record, evidence: evidence.evidence(), messages: count });
+    const standIns = new Set<string>();
+    // Each picture is read and checked against its SHA-256.
+    for await (const image of packageImages(pkg, entry.folder, entry.conversationKey, exportedAt)) if (isStandIn(image)) standIns.add(image.imageId);
+    checked.push({ record, evidence: evidence.evidence(), messages: count, standIns });
   }
 
   // Second pass: write.
   const summary = emptySummary();
   let written = 0;
   for (const [ci, entry] of manifest.conversations.entries()) {
-    const { record, evidence } = checked[ci] as CheckedConversation;
-    const writer = await ConversationImport.start(repository, record, evidence, summary, options);
+    const { record, evidence, standIns } = checked[ci] as CheckedConversation;
+    const writer = await ConversationImport.start(repository, record, evidence, standIns, summary, options);
     // Images first: imported messages may refer to them.
     for await (const image of packageImages(pkg, entry.folder, entry.conversationKey, exportedAt)) await writer.images([image]);
     let batch: StoredMessage[] = [];

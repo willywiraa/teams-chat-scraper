@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createPageImageReader } from '../../src/content/image-reader';
 import { messageSignature } from '../../src/scraper/engine';
+import { ImageCapture } from '../../src/scraper/images';
 import {
   base64ToBytes,
   bytesToBase64,
@@ -11,8 +12,8 @@ import {
   sha256Hex,
   sniffImageMimeType,
 } from '../../src/shared/images';
-import type { CapturedImage } from '../../src/shared/types';
-import { fakeImageBytes } from '../helpers/images';
+import { emptyCounters, type Attachment, type CapturedImage } from '../../src/shared/types';
+import { FakeImageReader, fakeImageBytes, imageIdOf, okImage } from '../helpers/images';
 import { message } from '../helpers/messages';
 
 afterEach(() => {
@@ -98,6 +99,75 @@ describe('image helpers', () => {
   });
 });
 
+// ------------------------------------------------------------ image capture
+
+describe('pictures Teams has not loaded yet', () => {
+  const STAND_IN = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+  const A = 'blob:https://teams.microsoft.com/a';
+  const B = 'blob:https://teams.microsoft.com/b';
+
+  /** Messages with one picture each; `pass` reads them the way the engine does, parsed afresh. */
+  function chat(sources: string[], reader: FakeImageReader) {
+    const elements = sources.map((src) => {
+      const img = document.createElement('img');
+      img.setAttribute('src', src);
+      return img;
+    });
+    const counters = emptyCounters();
+    const warnings: string[] = [];
+    const saved: string[] = [];
+    const capture = new ImageCapture({
+      reader,
+      maxBytes: 1000,
+      counters,
+      warn: (text) => warnings.push(text),
+      save: async (images) => {
+        saved.push(...images.map((image) => image.imageId));
+        return { saved: images.map((image) => image.imageId), rejected: {} };
+      },
+    });
+    const pass = async () => {
+      const messages = elements.map((_, i) => message({ id: String(1705314600000 + i), attachments: [{ kind: 'image', name: 'image', url: null } as Attachment] }));
+      await capture.capture(messages, elements.map((element, i) => ({ messageKey: messages[i]!.key, attachmentIndex: 0, element })));
+      return messages.map((m) => m.attachments[0]?.imageId ?? null);
+    };
+    return { elements, counters, warnings, saved, capture, pass };
+  }
+
+  const teams = () => new FakeImageReader((src) => (src === STAND_IN ? { status: 'stand-in' } : okImage(src)));
+
+  it('are left for a later pass, however many share the stand-in, and then get their own picture', async () => {
+    const { elements, counters, warnings, saved, capture, pass } = chat([STAND_IN, STAND_IN, STAND_IN], teams());
+    // More passes than an image that fails to load is given.
+    for (let i = 0; i < 5; i++) expect(await pass()).toEqual([null, null, null]);
+    elements[0]!.setAttribute('src', A);
+    expect(await pass()).toEqual([await imageIdOf(A), null, null]);
+    elements[1]!.setAttribute('src', B);
+    expect(await pass()).toEqual([await imageIdOf(A), await imageIdOf(B), null]);
+    expect(saved).toEqual([await imageIdOf(A), await imageIdOf(B)]);
+
+    // The third never loaded: it counts as not saved once, when the run ends.
+    expect(counters).toMatchObject({ imagesSaved: 2, imagesFailed: 0 });
+    capture.abandonPending();
+    expect(counters).toMatchObject({ imagesSaved: 2, imagesFailed: 1 });
+    expect(warnings).toEqual([]);
+  });
+
+  it('do not give their stand-in address to a picture that arrives while it is being read', async () => {
+    const reader: FakeImageReader = new FakeImageReader((src) => {
+      // Teams swaps the picture in during the read, so the bytes are no longer those of the address.
+      if (src === STAND_IN && reader.totalReads === 1) {
+        elements[0]!.setAttribute('src', A);
+        return okImage(A);
+      }
+      return src === STAND_IN ? { status: 'stand-in' } : okImage(src);
+    });
+    const { elements, pass } = chat([STAND_IN, STAND_IN], reader);
+    expect(await pass()).toEqual([null, null]);
+    expect(await pass()).toEqual([await imageIdOf(A), null]);
+  });
+});
+
 // ------------------------------------------------------------- page reader
 
 function displayedImage(src: string, size: { width: number; height: number } | null = { width: 40, height: 20 }): HTMLImageElement {
@@ -180,6 +250,21 @@ describe('page image reader', () => {
       status: 'failed',
       reason: 'the browser does not allow reading this image (it comes from another site)',
     });
+  });
+
+  it('does not take the 1×1 stand-in Teams shows before a picture for the picture', async () => {
+    let requests = 0;
+    const reader = createPageImageReader({
+      origin: ORIGIN,
+      fetch: async () => {
+        requests++;
+        return new Response(fakeImageBytes('stand-in', 26), { headers: { 'content-type': 'image/gif' } });
+      },
+    });
+    expect(await reader.read(displayedImage('data:image/gif;base64,R0lGODlhAQABAAAAACw=', { width: 1, height: 1 }), { maxBytes: 1000 })).toEqual({ status: 'stand-in' });
+    expect(requests).toBe(0);
+    // A thin picture is a picture.
+    expect(await reader.read(displayedImage('blob:https://teams.microsoft.com/line', { width: 300, height: 1 }), { maxBytes: 1000 })).toMatchObject({ status: 'ok' });
   });
 
   it('reports images that have not loaded as pending', async () => {

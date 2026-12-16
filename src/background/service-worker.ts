@@ -125,6 +125,12 @@ function markStale(): void {
     .catch((error: unknown) => console.warn('[teams-chat-extractor] could not check stale sessions', error));
 }
 
+function removeStandIns(): void {
+  getRepository()
+    .then((repository) => repository.removeStandIns())
+    .catch((error: unknown) => console.warn('[teams-chat-extractor] could not remove the stand-ins saved as pictures', error));
+}
+
 chrome.tabs.onRemoved.addListener((tabId) => {
   getRepository()
     .then(async (repository) => {
@@ -139,5 +145,9 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === KEEP_AWAKE_ALARM) markStale();
 });
 
-chrome.runtime.onStartup.addListener(markStale);
-chrome.runtime.onInstalled.addListener(markStale);
+for (const started of [chrome.runtime.onStartup, chrome.runtime.onInstalled]) {
+  started.addListener(() => {
+    markStale();
+    removeStandIns();
+  });
+}

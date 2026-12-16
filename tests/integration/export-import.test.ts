@@ -13,6 +13,7 @@ import type { ArchiveRepository } from '../../src/storage/repository';
 import { blobText, deflatedZip, unzip } from '../helpers/export';
 import { at, exportFixture, FIXTURE_NOW, type ExportFixture } from '../helpers/export-fixture';
 import { openTestRepository } from '../helpers/fixtures';
+import { storedStandIn } from '../helpers/images';
 import { CK, message } from '../helpers/messages';
 
 const OPEN: TimeRange = { from: null, to: null };
@@ -140,6 +141,37 @@ describe('knowledge package and JSON files', () => {
   it('refuses a ZIP that is not a knowledge package', async () => {
     const zip = await exportOf(source, 'html', { packaging: 'zip' });
     await expect(importArchiveFile(await fresh(), zip.blob)).rejects.toThrow(/not a knowledge package/);
+  });
+});
+
+describe('files made before 1.12.1', () => {
+  it('leave out the stand-ins they hold as pictures, and never replace a right link', async () => {
+    const standIn = await storedStandIn(CK);
+    const old = await fresh();
+    const spoil = (stored: StoredMessage): StoredMessage => ({
+      ...stored,
+      // Seen last, so the file's copy wins where the two differ.
+      lastSeenAt: '2099-01-01T00:00:00.000Z',
+      attachments: stored.attachments.map((attachment) => (attachment.imageId === fixture.chartId ? { ...attachment, imageId: standIn.imageId } : attachment)),
+    });
+    await seed(old, { ...fixture, messages: fixture.messages.map(spoil), images: [...fixture.images, standIn] });
+    const links = async (repository: ArchiveRepository) => (await repository.getMessages(CK)).flatMap((stored) => stored.attachments.filter((attachment) => attachment.kind === 'image').map((attachment) => attachment.imageId ?? null));
+
+    for (const format of ['package', 'json'] as const) {
+      const file = (await exportOf(old, format)).blob;
+      const empty = await fresh();
+      expect(await importArchiveFile(empty, file)).toMatchObject({ imagesInserted: 3 });
+      expect(await links(empty)).toEqual([fixture.photoId, null, null, fixture.photoId]);
+      expect(await empty.getImage(CK, standIn.imageId)).toBeUndefined();
+
+      const repaired = await fresh();
+      await seed(repaired, fixture);
+      await importArchiveFile(repaired, file);
+      expect(await links(repaired)).toEqual([fixture.photoId, null, fixture.chartId, fixture.photoId]);
+    }
+    const whole = await fresh();
+    await importArchive(whole, await blobText((await exportOf(old, 'json')).blob));
+    expect(await links(whole)).toEqual([fixture.photoId, null, null, fixture.photoId]);
   });
 });
 

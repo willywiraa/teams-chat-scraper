@@ -8,7 +8,7 @@ import { ARCHIVE_SCHEMA_VERSION, type StoredMessage } from '../../src/shared/typ
 import type { ArchiveRepository } from '../../src/storage/repository';
 import { ChatSimulator, generateConversation } from '../helpers/chat-simulator';
 import { detect, openTestRepository, repositorySink, runEngine } from '../helpers/fixtures';
-import { FakeImageReader, fakeImageBytes, imageIdOf, okImage } from '../helpers/images';
+import { FakeImageReader, fakeImageBytes, imageIdOf, okImage, storedStandIn } from '../helpers/images';
 import { renderStaticChat, type FixtureMessage } from '../helpers/teams-dom';
 
 const A = 'https://example.invalid/img/a.png';
@@ -160,6 +160,63 @@ describe('saving displayed images', () => {
     // The images were stored before the batch that refers to them.
     expect(sink.imageBatches).toEqual([[await imageIdOf(A), await imageIdOf(B), await imageIdOf(DIAGRAM)]]);
     expect(images(await archive.getMessages(conversation.conversationKey)).flat().filter((attachment) => attachment.kind === 'image').every((attachment) => attachment.imageId)).toBe(true);
+  });
+
+  it('links the picture that replaces the stand-in Teams showed first', async () => {
+    simulator = new ChatSimulator({ items: CHAT });
+    archive = await openTestRepository();
+    const conversationKey = detect().conversationKey;
+    const reader = new FakeImageReader((src, attempt) => (attempt === 1 ? { status: 'stand-in' } : okImage(src)));
+    const result = await runEngine({ repository: archive, mode: 'full', imageReader: reader });
+
+    expect(result).toMatchObject({ status: 'completed', warnings: [] });
+    expect(result.counters).toMatchObject({ imagesSaved: 3, imagesFailed: 0 });
+    expect(images(await archive.getMessages(conversationKey)).flat().filter((attachment) => attachment.kind === 'image').map((attachment) => attachment.imageId)).toEqual([await imageIdOf(A), await imageIdOf(B), await imageIdOf(DIAGRAM)]);
+    expect(await archive.countImages(conversationKey)).toBe(3);
+  });
+
+  it('counts pictures that only ever showed a stand-in as not saved', async () => {
+    const { repository, conversationKey } = await staticChat();
+    const result = await runEngine({ repository, mode: 'visible', imageReader: new FakeImageReader((src) => (src === B ? { status: 'stand-in' } : okImage(src))) });
+    expect(result.counters).toMatchObject({ imagesSaved: 2, imagesFailed: 1 });
+    const [first] = await repository.getMessages(conversationKey);
+    expect(first?.attachments[1]).toEqual({ kind: 'image', name: 'image', url: B });
+  });
+
+  it('removes stand-ins archived as pictures, so reading the chat again links the right ones', async () => {
+    const { items } = generateConversation({ count: 90, participants: ['Alice Andersen', 'Bob Brown'], selfName: 'Me', seed: 9, withImagesEvery: 7, dividerEvery: 30 });
+    simulator = new ChatSimulator({ items });
+    archive = await openTestRepository();
+    const conversationKey = detect().conversationKey;
+    await runEngine({ repository: archive, mode: 'full', imageReader: new FakeImageReader() });
+    const intact = await archive.getMessages(conversationKey);
+
+    // What earlier versions left behind: every other link points to the stand-in, the pictures are there.
+    const standIn = await storedStandIn(conversationKey);
+    await archive.putImages(conversationKey, [standIn]);
+    const spoilt = intact.map((stored, i) => (i % 2 === 0 ? stored : { ...stored, attachments: stored.attachments.map((attachment) => ({ ...attachment, imageId: standIn.imageId })) }));
+    const affected = spoilt.filter((stored, i) => i % 2 === 1 && stored.attachments.length > 0);
+    expect(affected.length).toBeGreaterThan(3);
+    for (const stored of spoilt) await archive.importMessages(conversationKey, [{ ...stored, lastSeenAt: '2099-01-01T00:00:00.000Z' }]);
+    expect((await archive.getMessages(conversationKey)).filter((stored) => stored.attachments.some((attachment) => attachment.imageId === standIn.imageId))).toHaveLength(affected.length);
+
+    expect(await archive.removeStandIns()).toBe(affected.length);
+    expect(await archive.getImage(conversationKey, standIn.imageId)).toBeUndefined();
+    expect(await archive.countImages(conversationKey)).toBe(24);
+    const cleaned = await archive.getMessages(conversationKey);
+    expect(cleaned.map((stored) => stored.contentHash)).toEqual(intact.map((stored) => stored.contentHash));
+    cleaned.forEach((stored, i) => {
+      const kept = intact[i]!.attachments;
+      expect(stored.attachments).toEqual(i % 2 === 0 ? kept : kept.map(({ imageId: _removed, ...rest }) => rest));
+    });
+    // Done once: nothing to go through any more.
+    expect(await archive.removeStandIns()).toBe(0);
+
+    const rescan = await runEngine({ repository: archive, mode: 'full', rescan: true, imageReader: new FakeImageReader() });
+    expect(rescan).toMatchObject({ status: 'completed', stopReason: 'reached-top' });
+    expect(images(await archive.getMessages(conversationKey))).toEqual(images(intact));
+    // The pictures were already archived: none is stored twice.
+    expect(await archive.countImages(conversationKey)).toBe(24);
   });
 
   it('reads each image only once during a long, virtualised full-history run', async () => {

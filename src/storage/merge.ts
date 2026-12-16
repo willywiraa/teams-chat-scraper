@@ -79,6 +79,20 @@ export function unionAttachments(a: readonly Attachment[], b: readonly Attachmen
   return Array.from(byKey.values());
 }
 
+/** The message without its links to these saved images; the same object when it has none. */
+export function unlinkImages(message: StoredMessage, imageIds: ReadonlySet<string>): StoredMessage {
+  const linked = (att: Attachment) => Boolean(att.imageId && imageIds.has(att.imageId));
+  if (!(message.attachments ?? []).some(linked)) return message;
+  return {
+    ...message,
+    attachments: message.attachments.map((att) => {
+      if (!linked(att)) return att;
+      const { imageId: _unlinked, ...rest } = att;
+      return rest;
+    }),
+  };
+}
+
 function betterReply(current: ReplyReference | null, incoming: ReplyReference | null): ReplyReference | null {
   if (!incoming) return current;
   if (!current) return { ...incoming };

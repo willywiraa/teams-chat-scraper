@@ -20,6 +20,8 @@ export type ImageReadOutcome =
   | { status: 'ok'; image: ReadImage }
   /** Not loaded (yet): tried again in a later pass. */
   | { status: 'pending' }
+  /** Teams shows its empty 1×1 picture until the real one, at another address, has loaded. */
+  | { status: 'stand-in' }
   | { status: 'too-large'; byteLength: number | null }
   | { status: 'failed'; reason: string };
 
@@ -54,6 +56,8 @@ type SourceState = { state: 'saved'; imageId: string } | { state: 'failed' } | {
 interface Target {
   element: Element;
   attachments: Attachment[];
+  /** Where the attachments are: `<message key>|<attachment index>`. */
+  places: string[];
 }
 
 /** The address an image was displayed from (the session cache key). */
@@ -81,6 +85,8 @@ async function forEachLimited<T>(items: readonly T[], limit: number, task: (item
 export class ImageCapture {
   private readonly sources = new Map<string, SourceState>();
   private readonly savedIds = new Set<string>();
+  /** Places last seen showing a stand-in: their picture has not been read. */
+  private readonly waiting = new Set<string>();
   private warnedRead = false;
   private warnedSave = false;
 
@@ -96,6 +102,8 @@ export class ImageCapture {
     for (const image of images) {
       const attachment = byKey.get(image.messageKey)?.attachments[image.attachmentIndex];
       if (!attachment || attachment.kind !== 'image') continue;
+      const place = `${image.messageKey}|${image.attachmentIndex}`;
+      this.waiting.delete(place);
       // Already known: taken from the archive for a message shown unchanged.
       if (attachment.imageId) continue;
       const src = imageSource(image.element);
@@ -107,8 +115,10 @@ export class ImageCapture {
       }
       if (known?.state === 'failed') continue;
       const target = targets.get(src);
-      if (target) target.attachments.push(attachment);
-      else targets.set(src, { element: image.element, attachments: [attachment] });
+      if (target) {
+        target.attachments.push(attachment);
+        target.places.push(place);
+      } else targets.set(src, { element: image.element, attachments: [attachment], places: [place] });
     }
     if (targets.size === 0) return;
 
@@ -116,13 +126,22 @@ export class ImageCapture {
     const sources = [...targets.keys()];
     const reads = new Map<string, { outcome: ImageReadOutcome; imageId: string | null }>();
     await forEachLimited(sources, READ_CONCURRENCY, async (src) => {
-      const outcome = await this.read((targets.get(src) as Target).element);
+      const { element } = targets.get(src) as Target;
+      let outcome = await this.read(element);
+      // Teams replaced the picture during the read: what was read does not belong to this address,
+      // which other messages may still show.
+      if (imageSource(element) !== src) outcome = { status: 'stand-in' };
       reads.set(src, { outcome, imageId: outcome.status === 'ok' ? await sha256Hex(outcome.image.bytes) : null });
     });
 
     const uploads = new Map<string, { image: CapturedImage; sources: string[] }>();
     for (const src of sources) {
       const { outcome, imageId } = reads.get(src) as { outcome: ImageReadOutcome; imageId: string | null };
+      if (outcome.status === 'stand-in') {
+        // Nothing is noted about the address: other messages show it too, for as long as they wait.
+        for (const place of (targets.get(src) as Target).places) this.waiting.add(place);
+        continue;
+      }
       if (outcome.status === 'pending') {
         const previous = this.sources.get(src);
         const attempts = (previous?.state === 'pending' ? previous.attempts : 0) + 1;
@@ -174,6 +193,8 @@ export class ImageCapture {
 
   /** Images still waiting to load when the session ends count as failed. */
   abandonPending(): void {
+    this.options.counters.imagesFailed += this.waiting.size;
+    this.waiting.clear();
     for (const [src, state] of this.sources) {
       if (state.state === 'pending') this.fail(src, null);
     }

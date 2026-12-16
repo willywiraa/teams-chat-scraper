@@ -158,6 +158,8 @@ Images are content-addressed: `imageId` is the SHA-256 of the bytes, so an image
 | `schemaVersion` | number | Archive schema version of the record. |
 | `dataBase64` | string | The image bytes, standard base64 with padding. (In the ZIP package the bytes are a file instead.) |
 
+Files made by versions before 1.12.1 can hold an image with `width` and `height` 1 that many attachments refer to. It is the empty picture Teams shows before the real one has loaded: treat those attachments as images that weren't saved. An import leaves it out.
+
 The saved copy is the picture as Teams displayed it, which may be a preview size rather than the original upload. An import checks that the bytes are `byteLength` long and that their SHA-256 is `imageId`, and rejects the whole file otherwise.
 
 ### Identity changes

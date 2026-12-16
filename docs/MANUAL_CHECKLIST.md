@@ -54,6 +54,8 @@ Build with `npm run build`, click **Reload** on the extension card in `edge://ex
 ## Reading Teams
 
 - [ ] **Reactions**: after capturing a chat in which messages have reactions, the message view shows *Reactions: 👍 2 · ❤️ 1 (yours: 👍)* under them, with the right counts, and *yours* only for reactions you chose. Adding a reaction in Teams and capturing **New messages** updates the line, without marking the message edited. PDF and text files show the same line; with **Reactions** unticked they don't.
+- [ ] **Pictures**: after capturing a stretch with many pictures, every message shows its own picture in the message view, none is empty, and **Images (N)** has no empty tile.
+- [ ] After updating from a version before 1.12.1, messages whose picture was empty say *Picture not saved*. **Full history** with **Re-read archived parts** brings the pictures back, and **Images (N)** grows only by pictures that were never saved.
 - [ ] In a 1:1 chat and in a group chat, the popup shows the chat's type and doesn't say the chat is recognised by its title.
 - [ ] A chat archived before 1.8.1: capturing **New messages** continues its archive entry (the message count grows, no second entry with the same name appears), and the entry then shows its type.
 - [ ] In a chat with quoted replies, the message view names the quoted sender instead of *an earlier message*.
