@@ -70,7 +70,7 @@ const IMAGES = [
     copy: { x: 72, width: 520 },
     headline: ['Capture the whole chat.', '*Not just the screen.*'],
     text: 'Archive the entire conversation, or only a recent period. Turn on one setting to keep it going while you use other tabs or minimise Edge.',
-    windows: [popupWindow('capture', { zoom: 1.55, x: 636, width: 589 })],
+    windows: [popupWindow('capture', { zoom: 1.42, x: 660, width: 540 })],
   },
   {
     // The difference from other exporters: a picture in its place in the chat, and the chat's
@@ -112,7 +112,7 @@ const IMAGES = [
     copy: { x: 72, y: 52, width: 1136, align: 'center' },
     headline: ['Interrupted? *Pick up where you left off.*'],
     text: 'Continue unfinished captures without starting over.',
-    windows: [popupWindow('resume', { zoom: 1.1, x: 128, width: 418, y: 192 }), popupWindow('resuming', { zoom: 1.1, x: 734, width: 418, y: 192 })],
+    windows: [popupWindow('resume', { zoom: 1.02, x: 143, width: 388, y: 188 }), popupWindow('resuming', { zoom: 1.02, x: 749, width: 388, y: 188 })],
     captions: ['Before resuming', 'After resuming'],
     arrow: true,
   },
@@ -129,7 +129,7 @@ const IMAGES = [
   },
   {
     // The large tile: the name, what it is for, and the extension's three surfaces in layers: the
-    // archive behind for context (its header, filters and column names in view), the save dialog over
+    // archive behind for context (its header and two of its filters in view), the save dialog over
     // its rows on the right, and the capture popup in front on the left, the eye's first stop. The two
     // meet over the table, so no row shows in pieces, and reach a little below the archive's foot.
     file: 'tile-1400x560.png',
@@ -145,8 +145,8 @@ const IMAGES = [
       // Side by side, the popup and the dialog are as wide as the archive's table (600 to 1332), so
       // together they cover its rows; the popup only touches the dialog's empty edge. The dialog is as
       // wide as its window less 32 pixels: 444 here, where its formats sit two by two.
-      saveDialogWindow({ zoom: 0.85, x: 944, y: 168, width: 476, height: 600 }),
-      popupWindow('capture', { zoom: 0.92, x: 596, width: 350, y: 158 }),
+      saveDialogWindow({ zoom: 0.85, x: 952, y: 168, width: 476, height: 600 }),
+      popupWindow('capture', { zoom: 0.93, x: 602, width: 354, y: 100 }),
     ],
   },
   {
