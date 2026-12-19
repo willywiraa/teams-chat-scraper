@@ -17,6 +17,15 @@ describe('interface markup', () => {
     }
   });
 
+  it('calls background capture by that name in the popup and the settings', () => {
+    const files = ['src/ui/popup.html', 'src/ui/popup.ts', 'src/ui/archive/settings-view.ts'];
+    for (const file of files) {
+      const text = readFileSync(file, 'utf8');
+      expect(text, file).toMatch(/background capture/i);
+      expect(text, file).not.toMatch(/keep it going in other tabs|keep capturing while you use|keeps going while you use/i);
+    }
+  });
+
   it('ships the licence of the icons it draws', () => {
     expect(readFileSync('src/ui/licenses/Lucide-ISC.txt', 'utf8')).toContain('ISC License');
   });

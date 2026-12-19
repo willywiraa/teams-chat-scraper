@@ -43,7 +43,7 @@ export interface ScrapeSettings {
   pauseWhenHidden: boolean;
   /** Save the images displayed in messages (the copy Teams already shows) into the archive. */
   saveImages: boolean;
-  /** Presets the popup's per-run "Re-read archived parts" option. */
+  /** Presets the popup's per-run "Recheck archived messages" option. */
   rescanByDefault: boolean;
   /** Images larger than this many megabytes are not saved (their name and link still are). */
   maxImageMB: number;
@@ -56,6 +56,9 @@ export interface ScrapeSettings {
 }
 
 export const SETTINGS_STORAGE_KEY = 'settings.v1';
+
+/** What background capture (`captureInBackground`) needs; asked for only when it is turned on. */
+export const BACKGROUND_CAPTURE_PERMISSION: chrome.permissions.Permissions = { permissions: ['tabCapture'] };
 
 /**
  * Stored with the settings. Settings saved under an older revision still holding a default of

@@ -64,9 +64,9 @@ export const galleryWindow = (place) => ({
 
 const POPUP_READY = {
   start: `!document.getElementById('capture-box')?.hidden && Boolean(document.getElementById('btn-start'))`,
-  capture: `document.getElementById('run-seen')?.textContent === '1,186' && document.getElementById('status-count')?.textContent !== ''`,
-  resume: `!document.getElementById('resume-box')?.hidden && document.getElementById('resume-text')?.textContent.length > 0`,
-  resuming: `document.getElementById('run-seen')?.textContent === '2,670' && document.getElementById('status-count')?.textContent !== ''`,
+  capture: `document.getElementById('run-seen')?.textContent === '1,186' && document.getElementById('run-images')?.textContent !== ''`,
+  resume: `!document.getElementById('resume-box')?.hidden && document.getElementById('resume-missing')?.textContent.length > 0`,
+  resuming: `document.getElementById('run-seen')?.textContent === '2,670' && document.getElementById('run-images')?.textContent !== ''`,
 };
 
 /** The popup in one of stub.js's scenes: before a capture, a capture running, Resume offered, or a run resumed. */

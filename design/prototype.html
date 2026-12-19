@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  Teams Chat Scraper 1.12.1: a clickable prototype of the whole interface in one file.
+  Teams Chat Scraper 1.13.0: a clickable prototype of the whole interface in one file.
 
   The product. A Microsoft Edge extension for one person who wants to keep their own Teams Web chats
   as files. It reads the chat that is open on the page, stores it in this browser only, and saves it
@@ -22,7 +22,7 @@
   The screens, by the codes used for them:
   Popup, 380 px wide
     P1  Ready
-    P2  Date range, Options open
+    P2  Date range, contents open
     P3  First capture
     P4  Full history running
     P5  Date range running
@@ -57,7 +57,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Teams Chat Scraper 1.12.1: interface prototype</title>
+<title>Teams Chat Scraper 1.13.0: interface prototype</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect x='4' y='4' width='120' height='120' rx='26' fill='%231f5fbf'/%3E%3Crect x='24' y='24' width='80' height='16' rx='6' fill='%23ffffff'/%3E%3Crect x='32' y='48' width='64' height='40' rx='8' fill='%23ffffff'/%3E%3Cpolygon points='40,84 64,84 32,104' fill='%23ffffff'/%3E%3Crect x='48' y='64' width='32' height='8' rx='4' fill='%231f5fbf'/%3E%3C/svg%3E">
 <style>
 /* =============================================================================================
@@ -831,6 +831,30 @@ button.wide {
   color: var(--muted);
 }
 
+/* What a control does, under it, where its name alone does not say it. */
+.hint {
+  margin: 0;
+  font-size: var(--font-xs);
+  line-height: var(--leading-xs);
+  color: var(--muted);
+}
+
+/* A checkbox with its hint: the hint lines up with the words, not with the box. */
+.check-field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.check-field > .hint {
+  max-width: 104ch;
+  padding-left: calc(16px + var(--space-2));
+}
+
+/* The label keeps a target 24 px tall; the hint closes up to its words. */
+.check-field > .check + .hint {
+  margin-top: calc(-1 * var(--space-2));
+}
+
 input[type='date'],
 input[type='datetime-local'],
 input[type='number'],
@@ -1021,7 +1045,7 @@ textarea {
   background: var(--accent);
 }
 
-/* A part that opens: Options in the popup, Advanced in the settings. */
+/* A part that opens: Include in the file and Details in the popup, Advanced in the settings. */
 .disclosure > summary {
   display: flex;
   align-items: center;
@@ -1059,6 +1083,24 @@ textarea {
   padding: var(--space-2) 0 0 20px;
 }
 
+.disclosure-body > p {
+  margin: 0;
+}
+
+/* Closed, the line sums up what is ticked; open, the boxes show it. */
+.include-group > summary .disclosure-hint {
+  min-width: 0;
+}
+
+.include-group[open] > summary .disclosure-hint {
+  display: none;
+}
+
+.include-group > .disclosure-body {
+  gap: 0;
+  padding-left: 0;
+}
+
 .disclosure.divided {
   border-top: 1px solid var(--border);
   padding-top: var(--space-2);
@@ -1084,7 +1126,7 @@ textarea {
 }
 
 /*
- * The popup's parts, each a card 8 px from the next: the chat, what to capture (with Options),
+ * The popup's parts, each a card 8 px from the next: the chat, what to capture,
  * the file to save (its format, then what it includes). Inside a card, 8 px between its parts.
  */
 [data-id='actions'],
@@ -1111,6 +1153,58 @@ textarea {
 
 [data-id='resume-box'] button.link {
   justify-self: start;
+  margin-left: calc(-1 * var(--space-1));
+}
+
+[data-id='resume-box'] > .facts {
+  margin-bottom: var(--space-1);
+}
+
+/* How the run ended: its icon and when on one line, then why. */
+.resume-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 2px var(--space-2);
+  align-items: start;
+}
+
+.resume-head > .muted {
+  margin-top: 2px;
+}
+
+.resume-head > p {
+  grid-column: 2 / -1;
+  margin: 0;
+}
+
+.resume-title {
+  margin: 0;
+  font-size: var(--font-m);
+  line-height: var(--leading-m);
+}
+
+.result-icon[data-tone='error'] {
+  color: var(--danger);
+}
+
+/* Facts as a label and a value on one line each. */
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.facts > div {
+  display: contents;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
 }
 
 .period-box {
@@ -1194,6 +1288,18 @@ textarea {
   gap: 6px var(--space-3);
 }
 
+/* The name of a long capture breaks into lines of like length, its icon in the line with it. */
+[data-id='btn-start'] {
+  display: block;
+  text-wrap: balance;
+}
+
+[data-id='btn-start'] > :first-child {
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: -3px;
+}
+
 /* Format and Include in the file: 12 px on each side of the rule in the popup, 16 on the page. */
 .popup-main .save-choices {
   gap: var(--space-3);
@@ -1201,6 +1307,11 @@ textarea {
 
 .popup-main .save-choices > .choice-group:not(:last-child) {
   padding-bottom: var(--space-3);
+}
+
+/* Closed it is one line, as far from its rule as Details is from its own. */
+.popup-main .include-group {
+  margin-top: calc(-1 * var(--space-1));
 }
 
 [data-id='run-panel'] .stats {
@@ -1257,10 +1368,17 @@ textarea {
 }
 
 .result-link a,
+.result-link button.link,
 a.result-link {
   display: inline-flex;
   align-items: center;
   min-height: 32px;
+}
+
+/* A button that opens a page, beside a link that does: both look like links. */
+.result-link button.link {
+  padding-inline: 0;
+  text-decoration: underline;
 }
 
 .warnings {
@@ -1270,8 +1388,8 @@ a.result-link {
 }
 
 /*
- * The status bar at the bottom of the popup: whether it reaches the Teams tab and what the tab
- * shows, or during a run its phase, time and the messages seen. The dot's colour repeats the words.
+ * The status bar at the bottom of the popup: whether it reaches the Teams tab, and what the tab
+ * shows or whether a capture runs in it. The dot's colour repeats the words.
  */
 .status-bar {
   position: sticky;
@@ -1320,15 +1438,6 @@ a.result-link {
 .status-detail {
   color: var(--muted);
   font-weight: 400;
-  font-variant-numeric: tabular-nums;
-}
-
-.status-count {
-  flex: none;
-  padding: 2px var(--space-2);
-  border-radius: 10px;
-  background: var(--selected);
-  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1506,14 +1615,27 @@ td.num button.link {
 
 .settings-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: var(--space-4);
   align-items: start;
 }
 
-/* A checkbox takes the whole row: its words are a sentence. */
-.settings-grid > .check {
+/* A checkbox takes the whole row: its hint is a sentence or two. */
+.settings-grid > .check-field {
   grid-column: 1 / -1;
+}
+
+/* The advanced values, in groups under their headings. */
+.settings-fields {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.settings-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
 }
 
 .field {
@@ -1525,16 +1647,6 @@ td.num button.link {
   line-height: var(--leading-s);
 }
 
-.field.check {
-  flex-direction: row;
-  align-items: flex-start;
-}
-
-.field .hint {
-  font-size: var(--font-xs);
-  line-height: var(--leading-xs);
-  color: var(--muted);
-}
 
 .button-row .check {
   align-items: center;
@@ -2333,13 +2445,13 @@ body {
 </svg>
 
 <aside class="proto-side">
-<h1>Teams Chat Scraper 1.12.1</h1>
+<h1>Teams Chat Scraper 1.13.0</h1>
 <p class="muted small">Interface prototype with made-up chats</p>
 <nav class="proto-nav" aria-label="Screens">
 <h2>Popup</h2>
 <ol>
 <li><a href="#P1"><span class="proto-code">P1</span> Ready</a></li>
-<li><a href="#P2"><span class="proto-code">P2</span> Date range, Options open</a></li>
+<li><a href="#P2"><span class="proto-code">P2</span> Date range, contents open</a></li>
 <li><a href="#P3"><span class="proto-code">P3</span> First capture</a></li>
 <li><a href="#P4"><span class="proto-code">P4</span> Full history running</a></li>
 <li><a href="#P5"><span class="proto-code">P5</span> Date range running</a></li>
@@ -2385,7 +2497,7 @@ body {
 <div class="proto-top">
 <div class="proto-bar" id="proto-bar" hidden>
 <label class="proto-jump" for="proto-jump">Screen <select id="proto-jump">
-<optgroup label="Popup"><option value="P1">P1 Ready</option><option value="P2">P2 Date range, Options open</option><option value="P3">P3 First capture</option><option value="P4">P4 Full history running</option><option value="P5">P5 Date range running</option><option value="P6">P6 Paused, with a warning</option><option value="P7">P7 Finished</option><option value="P8">P8 Stopped by the user</option><option value="P9">P9 Failed</option><option value="P10">P10 Interrupted, can resume</option><option value="P11">P11 Not connected yet</option><option value="P12">P12 Not a Teams tab</option><option value="P13">P13 No chat open</option></optgroup>
+<optgroup label="Popup"><option value="P1">P1 Ready</option><option value="P2">P2 Date range, contents open</option><option value="P3">P3 First capture</option><option value="P4">P4 Full history running</option><option value="P5">P5 Date range running</option><option value="P6">P6 Paused, with a warning</option><option value="P7">P7 Finished</option><option value="P8">P8 Stopped by the user</option><option value="P9">P9 Failed</option><option value="P10">P10 Interrupted, can resume</option><option value="P11">P11 Not connected yet</option><option value="P12">P12 Not a Teams tab</option><option value="P13">P13 No chat open</option></optgroup>
 <optgroup label="Side panel"><option value="S1">S1 Ready</option></optgroup>
 <optgroup label="Archive page"><option value="A1">A1 Chats, backup, settings</option><option value="A2">A2 Empty archive</option><option value="A3">A3 Narrow window</option><option value="A4">A4 One chat</option></optgroup>
 <optgroup label="Dialogs on the archive page"><option value="D1">D1 Save a file</option><option value="D2">D2 Saved images</option><option value="D3">D3 Rename</option><option value="D4">D4 Merge</option><option value="D5">D5 Delete</option></optgroup>
@@ -2427,7 +2539,7 @@ body {
         <h2 class="conv-title" id="P1-conv-title" data-id="conv-title">Design review</h2>
         <span class="badge neutral" data-id="conv-type">Group chat</span>
       </div>
-      <div class="small" data-id="arch-summary">130 messages · complete back to 7 Sept 2026 · updated 3 days ago</div>
+      <div class="small" data-id="arch-summary">130 messages · complete back to 7 Sept 2026</div>
     </div>
     <div data-id="actions">
       <div data-id="capture-box">
@@ -2452,23 +2564,18 @@ body {
             </fieldset>
             <label class="field" for="P1-capture-from" hidden data-id="capture-from-field"><span>From</span><input type="date" id="P1-capture-from" max="2026-12-12" data-id="capture-from"></label>
           </div>
-          <p class="muted small" id="P1-capture-hint" data-id="capture-hint">Since the last update, 3 days ago. Also checks the 2 days before again, for edits and late replies.</p>
-          <details class="disclosure divided" data-id="more">
-            <summary><span class="disclosure-chevron icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span>Options</summary>
-            <div class="disclosure-body">
-              <label class="check" for="P1-opt-rescan">
-                <input type="checkbox" id="P1-opt-rescan" data-id="opt-rescan">
-                <span>Re-read archived parts at normal speed (picks up edits, deletions and missing pictures)</span>
-              </label>
-            </div>
-          </details>
+          <p class="muted small" id="P1-capture-hint" data-id="capture-hint">Capture new messages since your last update (3&nbsp;days&nbsp;ago).</p>
+          <div class="check-field">
+            <label class="check" for="P1-opt-rescan"><input type="checkbox" id="P1-opt-rescan" aria-describedby="P1-rescan-hint" data-id="opt-rescan"><span>Recheck archived messages</span></label>
+            <p class="hint" id="P1-rescan-hint" data-id="rescan-hint">Slower, but captures edits, deletions, and missing pictures.</p>
+          </div>
         </div>
                     <div class="card popup-group">
           <label class="check save-toggle" for="P1-opt-save">
             <input type="checkbox" id="P1-opt-save" checked data-id="opt-save">
             <span>Save a file</span>
           </label>
-          <div class="save-choices" data-id="save-choices"><fieldset class="choice-group"><legend class="group-label">Format</legend><div class="segments format-row"><label class="segment" for="P1-save-format-pdf"><input type="radio" name="P1-save-format" id="P1-save-format-pdf" value="pdf" checked data-id="save-format-pdf"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-printer"></use></svg></span><span>PDF</span></label><label class="segment" for="P1-save-format-text"><input type="radio" name="P1-save-format" id="P1-save-format-text" value="text" data-id="save-format-text"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-text"></use></svg></span><span>Text</span></label><label class="segment" for="P1-save-format-json"><input type="radio" name="P1-save-format" id="P1-save-format-json" value="json" data-id="save-format-json"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-braces"></use></svg></span><span>JSON</span></label><label class="segment" for="P1-save-format-package"><input type="radio" name="P1-save-format" id="P1-save-format-package" value="package" data-id="save-format-package"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-archive"></use></svg></span><span>ZIP package</span></label></div><p class="small save-line" data-part="line">Opens the print dialog to save a PDF.</p></fieldset><fieldset class="choice-group"><legend class="group-label">Include in the file</legend><div class="include-list"><label class="check" for="P1-save-include-images"><input type="checkbox" id="P1-save-include-images" name="save-include" value="images" checked data-id="save-include-images"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-image"></use></svg></span><span>Pictures</span></label><label class="check" for="P1-save-include-attachments"><input type="checkbox" id="P1-save-include-attachments" name="save-include" value="attachments" checked data-id="save-include-attachments"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-paperclip"></use></svg></span><span>File attachments</span></label><label class="check" for="P1-save-include-replies"><input type="checkbox" id="P1-save-include-replies" name="save-include" value="replies" checked data-id="save-include-replies"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-reply"></use></svg></span><span>Reply context</span></label><label class="check" for="P1-save-include-reactions"><input type="checkbox" id="P1-save-include-reactions" name="save-include" value="reactions" checked data-id="save-include-reactions"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-smile"></use></svg></span><span>Reactions</span></label><label class="check" for="P1-save-include-systemMessages"><input type="checkbox" id="P1-save-include-systemMessages" name="save-include" value="systemMessages" checked data-id="save-include-systemMessages"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-info"></use></svg></span><span>System messages</span></label><label class="check" for="P1-save-include-editHistory"><input type="checkbox" id="P1-save-include-editHistory" name="save-include" value="editHistory" checked data-id="save-include-editHistory"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-pencil"></use></svg></span><span>Edit history</span></label></div><p class="muted small save-line" data-part="note" hidden data-id="save-note">JSON and the ZIP package always include file attachments and reply context: they are part of each record.</p></fieldset></div>
+          <div class="save-choices" data-id="save-choices"><fieldset class="choice-group"><legend class="group-label">Format</legend><div class="segments format-row"><label class="segment" for="P1-save-format-pdf"><input type="radio" name="P1-save-format" id="P1-save-format-pdf" value="pdf" checked data-id="save-format-pdf"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-printer"></use></svg></span><span>PDF</span></label><label class="segment" for="P1-save-format-text"><input type="radio" name="P1-save-format" id="P1-save-format-text" value="text" data-id="save-format-text"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-text"></use></svg></span><span>Text</span></label><label class="segment" for="P1-save-format-json"><input type="radio" name="P1-save-format" id="P1-save-format-json" value="json" data-id="save-format-json"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-braces"></use></svg></span><span>JSON</span></label><label class="segment" for="P1-save-format-package"><input type="radio" name="P1-save-format" id="P1-save-format-package" value="package" data-id="save-format-package"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-archive"></use></svg></span><span>ZIP package</span></label></div><p class="small save-line" data-part="line">Opens the print dialog to save a PDF.</p></fieldset><details class="disclosure include-group" data-part="include"><summary><span class="disclosure-chevron"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span><span>Include in the file</span><span class="disclosure-hint" data-part="summary">Everything</span></summary><div class="disclosure-body" role="group" aria-label="Include in the file"><div class="include-list"><label class="check" for="P1-save-include-images"><input type="checkbox" id="P1-save-include-images" name="save-include" value="images" checked data-id="save-include-images"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-image"></use></svg></span><span>Pictures</span></label><label class="check" for="P1-save-include-attachments"><input type="checkbox" id="P1-save-include-attachments" name="save-include" value="attachments" checked data-id="save-include-attachments"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-paperclip"></use></svg></span><span>File attachments</span></label><label class="check" for="P1-save-include-replies"><input type="checkbox" id="P1-save-include-replies" name="save-include" value="replies" checked data-id="save-include-replies"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-reply"></use></svg></span><span>Reply context</span></label><label class="check" for="P1-save-include-reactions"><input type="checkbox" id="P1-save-include-reactions" name="save-include" value="reactions" checked data-id="save-include-reactions"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-smile"></use></svg></span><span>Reactions</span></label><label class="check" for="P1-save-include-systemMessages"><input type="checkbox" id="P1-save-include-systemMessages" name="save-include" value="systemMessages" checked data-id="save-include-systemMessages"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-info"></use></svg></span><span>System messages</span></label><label class="check" for="P1-save-include-editHistory"><input type="checkbox" id="P1-save-include-editHistory" name="save-include" value="editHistory" checked data-id="save-include-editHistory"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-pencil"></use></svg></span><span>Edit history</span></label></div><p class="muted small save-line" data-part="note" hidden data-id="save-note">JSON and the ZIP package always include file attachments and reply context: they are part of each record.</p></div></details></div>
           <button type="button" class="link small save-archived" data-id="btn-save-archived">Save a file from the archive only</button>
         </div>
         <div class="action-bar">
@@ -2486,9 +2593,9 @@ body {
 </div>
 </article>
 
-<!-- P2: Date range, Options open -->
+<!-- P2: Date range, contents open -->
 <article class="frame" id="P2" data-size="popup">
-<header class="frame-head"><h3 class="frame-title">P2 Date range, Options open</h3><p class="frame-note">From a date opens a date field. Options holds the one setting for this capture. JSON fixes two of the boxes under Include in the file.</p></header>
+<header class="frame-head"><h3 class="frame-title">P2 Date range, contents open</h3><p class="frame-note">From a date opens a date field. Include in the file is open here; JSON fixes two of its boxes.</p></header>
 <div class="frame-wrap">
 <div class="screen" data-mode="popup" data-chat="design" data-updated="3 days ago">
 <header class="app-header">
@@ -2507,7 +2614,7 @@ body {
         <h2 class="conv-title" id="P2-conv-title" data-id="conv-title">Design review</h2>
         <span class="badge neutral" data-id="conv-type">Group chat</span>
       </div>
-      <div class="small" data-id="arch-summary">130 messages · complete back to 7 Sept 2026 · updated 3 days ago</div>
+      <div class="small" data-id="arch-summary">130 messages · complete back to 7 Sept 2026</div>
     </div>
     <div data-id="actions">
       <div data-id="capture-box">
@@ -2532,23 +2639,18 @@ body {
             </fieldset>
             <label class="field" for="P2-capture-from" data-id="capture-from-field"><span>From</span><input type="date" id="P2-capture-from" max="2026-12-12" value="2026-11-30" data-id="capture-from"></label>
           </div>
-          <p class="muted small" id="P2-capture-hint" data-id="capture-hint">From 30 Nov 2026 to now; parts already archived are passed quickly.</p>
-          <details class="disclosure divided" open data-id="more">
-            <summary><span class="disclosure-chevron icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span>Options</summary>
-            <div class="disclosure-body">
-              <label class="check" for="P2-opt-rescan">
-                <input type="checkbox" id="P2-opt-rescan" data-id="opt-rescan">
-                <span>Re-read archived parts at normal speed (picks up edits, deletions and missing pictures)</span>
-              </label>
-            </div>
-          </details>
+          <p class="muted small" id="P2-capture-hint" data-id="capture-hint">Capture messages from 30 Nov 2026 to now. Archived messages are passed quickly.</p>
+          <div class="check-field">
+            <label class="check" for="P2-opt-rescan"><input type="checkbox" id="P2-opt-rescan" aria-describedby="P2-rescan-hint" data-id="opt-rescan"><span>Recheck archived messages</span></label>
+            <p class="hint" id="P2-rescan-hint" data-id="rescan-hint">Slower, but captures edits, deletions, and missing pictures.</p>
+          </div>
         </div>
                     <div class="card popup-group">
           <label class="check save-toggle" for="P2-opt-save">
             <input type="checkbox" id="P2-opt-save" checked data-id="opt-save">
             <span>Save a file</span>
           </label>
-          <div class="save-choices" data-id="save-choices"><fieldset class="choice-group"><legend class="group-label">Format</legend><div class="segments format-row"><label class="segment" for="P2-save-format-pdf"><input type="radio" name="P2-save-format" id="P2-save-format-pdf" value="pdf" data-id="save-format-pdf"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-printer"></use></svg></span><span>PDF</span></label><label class="segment" for="P2-save-format-text"><input type="radio" name="P2-save-format" id="P2-save-format-text" value="text" data-id="save-format-text"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-text"></use></svg></span><span>Text</span></label><label class="segment" for="P2-save-format-json"><input type="radio" name="P2-save-format" id="P2-save-format-json" value="json" checked data-id="save-format-json"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-braces"></use></svg></span><span>JSON</span></label><label class="segment" for="P2-save-format-package"><input type="radio" name="P2-save-format" id="P2-save-format-package" value="package" data-id="save-format-package"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-archive"></use></svg></span><span>ZIP package</span></label></div><p class="small save-line" data-part="line">Complete records in one file. Import archive… reads it back.</p></fieldset><fieldset class="choice-group"><legend class="group-label">Include in the file</legend><div class="include-list"><label class="check" for="P2-save-include-images"><input type="checkbox" id="P2-save-include-images" name="save-include" value="images" checked data-id="save-include-images"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-image"></use></svg></span><span>Pictures</span></label><label class="check" for="P2-save-include-attachments"><input type="checkbox" id="P2-save-include-attachments" name="save-include" value="attachments" disabled checked data-id="save-include-attachments"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-paperclip"></use></svg></span><span>File attachments</span></label><label class="check" for="P2-save-include-replies"><input type="checkbox" id="P2-save-include-replies" name="save-include" value="replies" disabled checked data-id="save-include-replies"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-reply"></use></svg></span><span>Reply context</span></label><label class="check" for="P2-save-include-reactions"><input type="checkbox" id="P2-save-include-reactions" name="save-include" value="reactions" checked data-id="save-include-reactions"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-smile"></use></svg></span><span>Reactions</span></label><label class="check" for="P2-save-include-systemMessages"><input type="checkbox" id="P2-save-include-systemMessages" name="save-include" value="systemMessages" checked data-id="save-include-systemMessages"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-info"></use></svg></span><span>System messages</span></label><label class="check" for="P2-save-include-editHistory"><input type="checkbox" id="P2-save-include-editHistory" name="save-include" value="editHistory" checked data-id="save-include-editHistory"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-pencil"></use></svg></span><span>Edit history</span></label></div><p class="muted small save-line" data-part="note" data-id="save-note">JSON and the ZIP package always include file attachments and reply context: they are part of each record.</p></fieldset></div>
+          <div class="save-choices" data-id="save-choices"><fieldset class="choice-group"><legend class="group-label">Format</legend><div class="segments format-row"><label class="segment" for="P2-save-format-pdf"><input type="radio" name="P2-save-format" id="P2-save-format-pdf" value="pdf" data-id="save-format-pdf"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-printer"></use></svg></span><span>PDF</span></label><label class="segment" for="P2-save-format-text"><input type="radio" name="P2-save-format" id="P2-save-format-text" value="text" data-id="save-format-text"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-text"></use></svg></span><span>Text</span></label><label class="segment" for="P2-save-format-json"><input type="radio" name="P2-save-format" id="P2-save-format-json" value="json" checked data-id="save-format-json"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-braces"></use></svg></span><span>JSON</span></label><label class="segment" for="P2-save-format-package"><input type="radio" name="P2-save-format" id="P2-save-format-package" value="package" data-id="save-format-package"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-archive"></use></svg></span><span>ZIP package</span></label></div><p class="small save-line" data-part="line">Complete records in one file. Import archive… reads it back.</p></fieldset><details class="disclosure include-group" data-part="include" open><summary><span class="disclosure-chevron"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span><span>Include in the file</span><span class="disclosure-hint" data-part="summary">Everything</span></summary><div class="disclosure-body" role="group" aria-label="Include in the file"><div class="include-list"><label class="check" for="P2-save-include-images"><input type="checkbox" id="P2-save-include-images" name="save-include" value="images" checked data-id="save-include-images"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-image"></use></svg></span><span>Pictures</span></label><label class="check" for="P2-save-include-attachments"><input type="checkbox" id="P2-save-include-attachments" name="save-include" value="attachments" disabled checked data-id="save-include-attachments"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-paperclip"></use></svg></span><span>File attachments</span></label><label class="check" for="P2-save-include-replies"><input type="checkbox" id="P2-save-include-replies" name="save-include" value="replies" disabled checked data-id="save-include-replies"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-reply"></use></svg></span><span>Reply context</span></label><label class="check" for="P2-save-include-reactions"><input type="checkbox" id="P2-save-include-reactions" name="save-include" value="reactions" checked data-id="save-include-reactions"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-smile"></use></svg></span><span>Reactions</span></label><label class="check" for="P2-save-include-systemMessages"><input type="checkbox" id="P2-save-include-systemMessages" name="save-include" value="systemMessages" checked data-id="save-include-systemMessages"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-info"></use></svg></span><span>System messages</span></label><label class="check" for="P2-save-include-editHistory"><input type="checkbox" id="P2-save-include-editHistory" name="save-include" value="editHistory" checked data-id="save-include-editHistory"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-pencil"></use></svg></span><span>Edit history</span></label></div><p class="muted small save-line" data-part="note" data-id="save-note">JSON and the ZIP package always include file attachments and reply context: they are part of each record.</p></div></details></div>
           <button type="button" class="link small save-archived" data-id="btn-save-archived">Save a file from the archive only</button>
         </div>
         <div class="action-bar">
@@ -2612,23 +2714,18 @@ body {
             </fieldset>
             <label class="field" for="P3-capture-from" hidden data-id="capture-from-field"><span>From</span><input type="date" id="P3-capture-from" max="2026-12-12" data-id="capture-from"></label>
           </div>
-          <p class="muted small" id="P3-capture-hint" data-id="capture-hint">Back to the beginning of the chat; parts already archived are passed quickly.</p>
-          <details class="disclosure divided" data-id="more">
-            <summary><span class="disclosure-chevron icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span>Options</summary>
-            <div class="disclosure-body">
-              <label class="check" for="P3-opt-rescan">
-                <input type="checkbox" id="P3-opt-rescan" data-id="opt-rescan">
-                <span>Re-read archived parts at normal speed (picks up edits, deletions and missing pictures)</span>
-              </label>
-            </div>
-          </details>
+          <p class="muted small" id="P3-capture-hint" data-id="capture-hint">Capture everything back to the beginning of the chat.</p>
+          <div class="check-field">
+            <label class="check" for="P3-opt-rescan"><input type="checkbox" id="P3-opt-rescan" aria-describedby="P3-rescan-hint" data-id="opt-rescan"><span>Recheck archived messages</span></label>
+            <p class="hint" id="P3-rescan-hint" data-id="rescan-hint">Slower, but captures edits, deletions, and missing pictures.</p>
+          </div>
         </div>
                     <div class="card popup-group">
           <label class="check save-toggle" for="P3-opt-save">
             <input type="checkbox" id="P3-opt-save" checked data-id="opt-save">
             <span>Save a file</span>
           </label>
-          <div class="save-choices" data-id="save-choices"><fieldset class="choice-group"><legend class="group-label">Format</legend><div class="segments format-row"><label class="segment" for="P3-save-format-pdf"><input type="radio" name="P3-save-format" id="P3-save-format-pdf" value="pdf" checked data-id="save-format-pdf"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-printer"></use></svg></span><span>PDF</span></label><label class="segment" for="P3-save-format-text"><input type="radio" name="P3-save-format" id="P3-save-format-text" value="text" data-id="save-format-text"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-text"></use></svg></span><span>Text</span></label><label class="segment" for="P3-save-format-json"><input type="radio" name="P3-save-format" id="P3-save-format-json" value="json" data-id="save-format-json"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-braces"></use></svg></span><span>JSON</span></label><label class="segment" for="P3-save-format-package"><input type="radio" name="P3-save-format" id="P3-save-format-package" value="package" data-id="save-format-package"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-archive"></use></svg></span><span>ZIP package</span></label></div><p class="small save-line" data-part="line">Opens the print dialog to save a PDF.</p></fieldset><fieldset class="choice-group"><legend class="group-label">Include in the file</legend><div class="include-list"><label class="check" for="P3-save-include-images"><input type="checkbox" id="P3-save-include-images" name="save-include" value="images" checked data-id="save-include-images"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-image"></use></svg></span><span>Pictures</span></label><label class="check" for="P3-save-include-attachments"><input type="checkbox" id="P3-save-include-attachments" name="save-include" value="attachments" checked data-id="save-include-attachments"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-paperclip"></use></svg></span><span>File attachments</span></label><label class="check" for="P3-save-include-replies"><input type="checkbox" id="P3-save-include-replies" name="save-include" value="replies" checked data-id="save-include-replies"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-reply"></use></svg></span><span>Reply context</span></label><label class="check" for="P3-save-include-reactions"><input type="checkbox" id="P3-save-include-reactions" name="save-include" value="reactions" checked data-id="save-include-reactions"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-smile"></use></svg></span><span>Reactions</span></label><label class="check" for="P3-save-include-systemMessages"><input type="checkbox" id="P3-save-include-systemMessages" name="save-include" value="systemMessages" checked data-id="save-include-systemMessages"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-info"></use></svg></span><span>System messages</span></label><label class="check" for="P3-save-include-editHistory"><input type="checkbox" id="P3-save-include-editHistory" name="save-include" value="editHistory" checked data-id="save-include-editHistory"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-pencil"></use></svg></span><span>Edit history</span></label></div><p class="muted small save-line" data-part="note" hidden data-id="save-note">JSON and the ZIP package always include file attachments and reply context: they are part of each record.</p></fieldset></div>
+          <div class="save-choices" data-id="save-choices"><fieldset class="choice-group"><legend class="group-label">Format</legend><div class="segments format-row"><label class="segment" for="P3-save-format-pdf"><input type="radio" name="P3-save-format" id="P3-save-format-pdf" value="pdf" checked data-id="save-format-pdf"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-printer"></use></svg></span><span>PDF</span></label><label class="segment" for="P3-save-format-text"><input type="radio" name="P3-save-format" id="P3-save-format-text" value="text" data-id="save-format-text"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-text"></use></svg></span><span>Text</span></label><label class="segment" for="P3-save-format-json"><input type="radio" name="P3-save-format" id="P3-save-format-json" value="json" data-id="save-format-json"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-braces"></use></svg></span><span>JSON</span></label><label class="segment" for="P3-save-format-package"><input type="radio" name="P3-save-format" id="P3-save-format-package" value="package" data-id="save-format-package"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-archive"></use></svg></span><span>ZIP package</span></label></div><p class="small save-line" data-part="line">Opens the print dialog to save a PDF.</p></fieldset><details class="disclosure include-group" data-part="include"><summary><span class="disclosure-chevron"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span><span>Include in the file</span><span class="disclosure-hint" data-part="summary">Everything</span></summary><div class="disclosure-body" role="group" aria-label="Include in the file"><div class="include-list"><label class="check" for="P3-save-include-images"><input type="checkbox" id="P3-save-include-images" name="save-include" value="images" checked data-id="save-include-images"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-image"></use></svg></span><span>Pictures</span></label><label class="check" for="P3-save-include-attachments"><input type="checkbox" id="P3-save-include-attachments" name="save-include" value="attachments" checked data-id="save-include-attachments"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-paperclip"></use></svg></span><span>File attachments</span></label><label class="check" for="P3-save-include-replies"><input type="checkbox" id="P3-save-include-replies" name="save-include" value="replies" checked data-id="save-include-replies"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-reply"></use></svg></span><span>Reply context</span></label><label class="check" for="P3-save-include-reactions"><input type="checkbox" id="P3-save-include-reactions" name="save-include" value="reactions" checked data-id="save-include-reactions"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-smile"></use></svg></span><span>Reactions</span></label><label class="check" for="P3-save-include-systemMessages"><input type="checkbox" id="P3-save-include-systemMessages" name="save-include" value="systemMessages" checked data-id="save-include-systemMessages"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-info"></use></svg></span><span>System messages</span></label><label class="check" for="P3-save-include-editHistory"><input type="checkbox" id="P3-save-include-editHistory" name="save-include" value="editHistory" checked data-id="save-include-editHistory"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-pencil"></use></svg></span><span>Edit history</span></label></div><p class="muted small save-line" data-part="note" hidden data-id="save-note">JSON and the ZIP package always include file attachments and reply context: they are part of each record.</p></div></details></div>
           <button type="button" class="link small save-archived" hidden data-id="btn-save-archived">Save a file from the archive only</button>
         </div>
         <div class="action-bar">
@@ -2671,7 +2768,7 @@ body {
     </div>
     <div class="card" data-id="run-panel">
       <div class="run-head">
-        <span class="badge" role="status" data-id="run-phase">Extracting…</span>
+        <span class="badge" role="status" data-id="run-phase">Capturing…</span>
         <span class="muted small" data-id="run-elapsed">Full history · 11m 20s</span>
       </div>
       <div class="progress" role="progressbar" aria-label="How far back the capture has reached" aria-valuemin="0" aria-valuemax="100" hidden data-id="run-bar">
@@ -2684,20 +2781,23 @@ body {
         <div><dt>Updated</dt><dd data-id="run-updated">0</dd></div>
         <div><dt>Already archived</dt><dd data-id="run-unchanged">0</dd></div>
       </dl>
-      <div class="muted small log" data-id="run-detail">138 scroll steps · 2 gap checks · 4 images saved</div>
-      <div class="small" data-id="run-save">Saves a PDF when the capture ends.</div>
-      <p class="small run-tab" data-id="run-tab"><span data-id="run-tab-text">Keeps going while you use other tabs.</span> </p>
+      <div class="muted small log" data-id="run-images">4 images saved</div>
+      <div class="small" data-id="run-save">Saves a PDF at the end, unless you stop it.</div>
+      <p class="small" data-id="run-tab"><span data-id="run-tab-text">Background capture is on: you can use other tabs or minimise Edge. Keep this tab open.</span> </p>
       <ul class="warnings small" hidden data-id="run-warnings"></ul>
       <div class="button-row run-buttons">
         <button type="button" data-id="btn-pause"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-pause"></use></svg></span>Pause</button>
         <button type="button" class="primary" hidden data-id="btn-continue"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-play"></use></svg></span>Continue</button>
         <button type="button" class="danger" data-id="btn-stop"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-square"></use></svg></span>Stop</button>
       </div>
+      <details class="disclosure divided" data-id="run-more">
+        <summary><span class="disclosure-chevron icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span>Details</summary>
+        <div class="disclosure-body"><p class="muted small log" data-id="run-detail">Started&nbsp;12&nbsp;Dec&nbsp;2026,&nbsp;16:18 · 138&nbsp;scroll&nbsp;steps · 2&nbsp;gap&nbsp;checks</p></div>
+      </details>
     </div>
     <div class="status-bar" data-tone="busy" data-id="status-bar">
       <span class="status-dot" aria-hidden="true"></span>
-      <span class="status-text"><span data-id="status-text">Extracting…</span><span class="status-detail" data-id="status-detail"> · 11m 20s</span></span>
-      <span class="status-count" data-id="status-count">742 seen</span>
+      <span class="status-text"><span data-id="status-text">Connected to Teams</span><span class="status-detail" data-id="status-detail"> · capture running</span></span>
     </div>
   </section>
 </main>
@@ -2726,11 +2826,11 @@ body {
         <h2 class="conv-title" id="P5-conv-title" data-id="conv-title">Alice Andersen</h2>
         <span class="badge neutral" data-id="conv-type">1:1 chat</span>
       </div>
-      <div class="small" data-id="arch-summary">412 messages · complete back to 2 Feb 2026 · updated yesterday</div>
+      <div class="small" data-id="arch-summary">412 messages · complete back to 2 Feb 2026</div>
     </div>
     <div class="card" data-id="run-panel">
       <div class="run-head">
-        <span class="badge" role="status" data-id="run-phase">Extracting…</span>
+        <span class="badge" role="status" data-id="run-phase">Capturing…</span>
         <span class="muted small" data-id="run-elapsed">Since 12 Nov 2026 · 1m 35s</span>
       </div>
       <div class="progress" role="progressbar" aria-label="How far back the capture has reached" aria-valuemin="0" aria-valuemax="100" aria-valuenow="61" aria-valuetext="61%, back to 24 Nov 2026, 11:05" data-id="run-bar">
@@ -2743,20 +2843,23 @@ body {
         <div><dt>Updated</dt><dd data-id="run-updated">1</dd></div>
         <div><dt>Already archived</dt><dd data-id="run-unchanged">28</dd></div>
       </dl>
-      <div class="muted small log" data-id="run-detail">19 scroll steps · 2 images saved</div>
-      <div class="small" data-id="run-save">Saves the text and pictures (ZIP) when the capture ends.</div>
-      <p class="small run-tab" data-id="run-tab"><span data-id="run-tab-text">Pauses while you use other tabs.</span> <button type="button" class="link small" data-id="btn-background">Keep it going in other tabs…</button></p>
+      <div class="muted small log" data-id="run-images">2 images saved</div>
+      <div class="small" data-id="run-save">Saves the text and pictures (ZIP) at the end, unless you stop it.</div>
+      <p class="small" data-id="run-tab"><span data-id="run-tab-text">Pauses while this tab is hidden.</span> <button type="button" class="link small" data-id="btn-background">Turn on background capture…</button></p>
       <ul class="warnings small" hidden data-id="run-warnings"></ul>
       <div class="button-row run-buttons">
         <button type="button" data-id="btn-pause"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-pause"></use></svg></span>Pause</button>
         <button type="button" class="primary" hidden data-id="btn-continue"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-play"></use></svg></span>Continue</button>
         <button type="button" class="danger" data-id="btn-stop"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-square"></use></svg></span>Stop</button>
       </div>
+      <details class="disclosure divided" data-id="run-more">
+        <summary><span class="disclosure-chevron icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span>Details</summary>
+        <div class="disclosure-body"><p class="muted small log" data-id="run-detail">Started&nbsp;12&nbsp;Dec&nbsp;2026,&nbsp;16:28 · 19&nbsp;scroll&nbsp;steps · 0&nbsp;gap&nbsp;checks</p></div>
+      </details>
     </div>
     <div class="status-bar" data-tone="busy" data-id="status-bar">
       <span class="status-dot" aria-hidden="true"></span>
-      <span class="status-text"><span data-id="status-text">Extracting…</span><span class="status-detail" data-id="status-detail"> · 1m 35s</span></span>
-      <span class="status-count" data-id="status-count">41 seen</span>
+      <span class="status-text"><span data-id="status-text">Connected to Teams</span><span class="status-detail" data-id="status-detail"> · capture running</span></span>
     </div>
   </section>
 </main>
@@ -2802,20 +2905,23 @@ body {
         <div><dt>Updated</dt><dd data-id="run-updated">0</dd></div>
         <div><dt>Already archived</dt><dd data-id="run-unchanged">0</dd></div>
       </dl>
-      <div class="muted small log" data-id="run-detail">168 scroll steps · 2 gap checks · 3 images saved · 1 image not saved</div>
-      <div class="small" data-id="run-save">Saves a PDF when the capture ends.</div>
-      <p class="small run-tab" data-id="run-tab"><span data-id="run-tab-text">Pauses while you use other tabs.</span> <button type="button" class="link small" data-id="btn-background">Keep it going in other tabs…</button></p>
+      <div class="muted small log" data-id="run-images">3 images saved (1 not saved)</div>
+      <div class="small" data-id="run-save">Saves a PDF at the end, unless you stop it.</div>
+      <p class="small" data-id="run-tab"><span data-id="run-tab-text">Pauses while this tab is hidden.</span> <button type="button" class="link small" data-id="btn-background">Turn on background capture…</button></p>
       <ul class="warnings small" data-id="run-warnings"><li>Images larger than 10 MB were not saved (their name and link are kept).</li></ul>
       <div class="button-row run-buttons">
         <button type="button" hidden disabled data-id="btn-pause"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-pause"></use></svg></span>Pause</button>
         <button type="button" class="primary" data-id="btn-continue"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-play"></use></svg></span>Continue</button>
         <button type="button" class="danger" data-id="btn-stop"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-square"></use></svg></span>Stop</button>
       </div>
+      <details class="disclosure divided" data-id="run-more">
+        <summary><span class="disclosure-chevron icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span>Details</summary>
+        <div class="disclosure-body"><p class="muted small log" data-id="run-detail">Started&nbsp;12&nbsp;Dec&nbsp;2026,&nbsp;16:16 · 168&nbsp;scroll&nbsp;steps · 2&nbsp;gap&nbsp;checks</p></div>
+      </details>
     </div>
     <div class="status-bar" data-tone="paused" data-id="status-bar">
       <span class="status-dot" aria-hidden="true"></span>
-      <span class="status-text"><span data-id="status-text">Paused</span><span class="status-detail" data-id="status-detail"> · 13m 48s</span></span>
-      <span class="status-count" data-id="status-count">902 seen</span>
+      <span class="status-text"><span data-id="status-text">Connected to Teams</span><span class="status-detail" data-id="status-detail"> · capture paused</span></span>
     </div>
   </section>
 </main>
@@ -2844,9 +2950,9 @@ body {
         <h2 class="conv-title" id="P7-conv-title" data-id="conv-title">Design review</h2>
         <span class="badge neutral" data-id="conv-type">Group chat</span>
       </div>
-      <div class="small" data-id="arch-summary">135 messages · complete back to 7 Sept 2026 · updated just now</div>
+      <div class="small" data-id="arch-summary">135 messages · complete back to 7 Sept 2026</div>
     </div>
-    <div class="card result success" role="status" data-id="result-panel"><span class="result-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-circle-check"></use></svg></span><div class="result-body"><strong>Completed: Caught up with previously archived messages</strong><div class="small">5 new · 2 updated · 34 already archived</div><div class="small">Opened the print dialog to save a PDF.</div><div class="small result-link"><a href="#A4" data-chat="design">Open this chat in the archive</a></div></div></div>
+    <div class="card result success" role="status" data-id="result-panel"><span class="result-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-circle-check"></use></svg></span><div class="result-body"><strong>Capture complete</strong><div class="small">Caught up with the archived messages.</div><div class="small">5&nbsp;new · 2&nbsp;updated · 34&nbsp;already&nbsp;archived</div><div class="small">Opened the print dialog to save a PDF.</div><div class="small result-link"><a href="#A4" data-chat="design">Open this chat in the archive</a></div></div></div>
     <div data-id="actions">
       <div data-id="capture-box">
                     <div class="card popup-group">
@@ -2870,23 +2976,18 @@ body {
             </fieldset>
             <label class="field" for="P7-capture-from" hidden data-id="capture-from-field"><span>From</span><input type="date" id="P7-capture-from" max="2026-12-12" data-id="capture-from"></label>
           </div>
-          <p class="muted small" id="P7-capture-hint" data-id="capture-hint">Since the last update, just now. Also checks the 2 days before again, for edits and late replies.</p>
-          <details class="disclosure divided" data-id="more">
-            <summary><span class="disclosure-chevron icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span>Options</summary>
-            <div class="disclosure-body">
-              <label class="check" for="P7-opt-rescan">
-                <input type="checkbox" id="P7-opt-rescan" data-id="opt-rescan">
-                <span>Re-read archived parts at normal speed (picks up edits, deletions and missing pictures)</span>
-              </label>
-            </div>
-          </details>
+          <p class="muted small" id="P7-capture-hint" data-id="capture-hint">Capture new messages since your last update (just&nbsp;now).</p>
+          <div class="check-field">
+            <label class="check" for="P7-opt-rescan"><input type="checkbox" id="P7-opt-rescan" aria-describedby="P7-rescan-hint" data-id="opt-rescan"><span>Recheck archived messages</span></label>
+            <p class="hint" id="P7-rescan-hint" data-id="rescan-hint">Slower, but captures edits, deletions, and missing pictures.</p>
+          </div>
         </div>
                     <div class="card popup-group">
           <label class="check save-toggle" for="P7-opt-save">
             <input type="checkbox" id="P7-opt-save" checked data-id="opt-save">
             <span>Save a file</span>
           </label>
-          <div class="save-choices" data-id="save-choices"><fieldset class="choice-group"><legend class="group-label">Format</legend><div class="segments format-row"><label class="segment" for="P7-save-format-pdf"><input type="radio" name="P7-save-format" id="P7-save-format-pdf" value="pdf" checked data-id="save-format-pdf"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-printer"></use></svg></span><span>PDF</span></label><label class="segment" for="P7-save-format-text"><input type="radio" name="P7-save-format" id="P7-save-format-text" value="text" data-id="save-format-text"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-text"></use></svg></span><span>Text</span></label><label class="segment" for="P7-save-format-json"><input type="radio" name="P7-save-format" id="P7-save-format-json" value="json" data-id="save-format-json"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-braces"></use></svg></span><span>JSON</span></label><label class="segment" for="P7-save-format-package"><input type="radio" name="P7-save-format" id="P7-save-format-package" value="package" data-id="save-format-package"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-archive"></use></svg></span><span>ZIP package</span></label></div><p class="small save-line" data-part="line">Opens the print dialog to save a PDF.</p></fieldset><fieldset class="choice-group"><legend class="group-label">Include in the file</legend><div class="include-list"><label class="check" for="P7-save-include-images"><input type="checkbox" id="P7-save-include-images" name="save-include" value="images" checked data-id="save-include-images"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-image"></use></svg></span><span>Pictures</span></label><label class="check" for="P7-save-include-attachments"><input type="checkbox" id="P7-save-include-attachments" name="save-include" value="attachments" checked data-id="save-include-attachments"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-paperclip"></use></svg></span><span>File attachments</span></label><label class="check" for="P7-save-include-replies"><input type="checkbox" id="P7-save-include-replies" name="save-include" value="replies" checked data-id="save-include-replies"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-reply"></use></svg></span><span>Reply context</span></label><label class="check" for="P7-save-include-reactions"><input type="checkbox" id="P7-save-include-reactions" name="save-include" value="reactions" checked data-id="save-include-reactions"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-smile"></use></svg></span><span>Reactions</span></label><label class="check" for="P7-save-include-systemMessages"><input type="checkbox" id="P7-save-include-systemMessages" name="save-include" value="systemMessages" checked data-id="save-include-systemMessages"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-info"></use></svg></span><span>System messages</span></label><label class="check" for="P7-save-include-editHistory"><input type="checkbox" id="P7-save-include-editHistory" name="save-include" value="editHistory" checked data-id="save-include-editHistory"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-pencil"></use></svg></span><span>Edit history</span></label></div><p class="muted small save-line" data-part="note" hidden data-id="save-note">JSON and the ZIP package always include file attachments and reply context: they are part of each record.</p></fieldset></div>
+          <div class="save-choices" data-id="save-choices"><fieldset class="choice-group"><legend class="group-label">Format</legend><div class="segments format-row"><label class="segment" for="P7-save-format-pdf"><input type="radio" name="P7-save-format" id="P7-save-format-pdf" value="pdf" checked data-id="save-format-pdf"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-printer"></use></svg></span><span>PDF</span></label><label class="segment" for="P7-save-format-text"><input type="radio" name="P7-save-format" id="P7-save-format-text" value="text" data-id="save-format-text"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-text"></use></svg></span><span>Text</span></label><label class="segment" for="P7-save-format-json"><input type="radio" name="P7-save-format" id="P7-save-format-json" value="json" data-id="save-format-json"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-braces"></use></svg></span><span>JSON</span></label><label class="segment" for="P7-save-format-package"><input type="radio" name="P7-save-format" id="P7-save-format-package" value="package" data-id="save-format-package"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-archive"></use></svg></span><span>ZIP package</span></label></div><p class="small save-line" data-part="line">Opens the print dialog to save a PDF.</p></fieldset><details class="disclosure include-group" data-part="include"><summary><span class="disclosure-chevron"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span><span>Include in the file</span><span class="disclosure-hint" data-part="summary">Everything</span></summary><div class="disclosure-body" role="group" aria-label="Include in the file"><div class="include-list"><label class="check" for="P7-save-include-images"><input type="checkbox" id="P7-save-include-images" name="save-include" value="images" checked data-id="save-include-images"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-image"></use></svg></span><span>Pictures</span></label><label class="check" for="P7-save-include-attachments"><input type="checkbox" id="P7-save-include-attachments" name="save-include" value="attachments" checked data-id="save-include-attachments"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-paperclip"></use></svg></span><span>File attachments</span></label><label class="check" for="P7-save-include-replies"><input type="checkbox" id="P7-save-include-replies" name="save-include" value="replies" checked data-id="save-include-replies"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-reply"></use></svg></span><span>Reply context</span></label><label class="check" for="P7-save-include-reactions"><input type="checkbox" id="P7-save-include-reactions" name="save-include" value="reactions" checked data-id="save-include-reactions"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-smile"></use></svg></span><span>Reactions</span></label><label class="check" for="P7-save-include-systemMessages"><input type="checkbox" id="P7-save-include-systemMessages" name="save-include" value="systemMessages" checked data-id="save-include-systemMessages"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-info"></use></svg></span><span>System messages</span></label><label class="check" for="P7-save-include-editHistory"><input type="checkbox" id="P7-save-include-editHistory" name="save-include" value="editHistory" checked data-id="save-include-editHistory"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-pencil"></use></svg></span><span>Edit history</span></label></div><p class="muted small save-line" data-part="note" hidden data-id="save-note">JSON and the ZIP package always include file attachments and reply context: they are part of each record.</p></div></details></div>
           <button type="button" class="link small save-archived" data-id="btn-save-archived">Save a file from the archive only</button>
         </div>
         <div class="action-bar">
@@ -2906,7 +3007,7 @@ body {
 
 <!-- P8: Stopped by the user -->
 <article class="frame" id="P8" data-size="popup">
-<header class="frame-head"><h3 class="frame-title">P8 Stopped by the user</h3><p class="frame-note">Says what was kept, and that no file was saved.</p></header>
+<header class="frame-head"><h3 class="frame-title">P8 Stopped by the user</h3><p class="frame-note">Says what was kept, and that no file was saved. A link saves one of what is archived.</p></header>
 <div class="frame-wrap">
 <div class="screen" data-mode="popup" data-chat="alice">
 <header class="app-header">
@@ -2925,9 +3026,9 @@ body {
         <h2 class="conv-title" id="P8-conv-title" data-id="conv-title">Alice Andersen</h2>
         <span class="badge neutral" data-id="conv-type">1:1 chat</span>
       </div>
-      <div class="small" data-id="arch-summary">412 messages · complete back to 2 Feb 2026 · updated yesterday</div>
+      <div class="small" data-id="arch-summary">412 messages · complete back to 2 Feb 2026</div>
     </div>
-    <div class="card result notice" role="status" data-id="result-panel"><span class="result-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-info"></use></svg></span><div class="result-body"><strong>Stopped by you</strong><div class="small">14 new · 1 updated · 37 already archived · 2 images saved</div><div class="muted small">Start it again to continue; parts already archived are passed quickly.</div><div class="muted small">No file was saved, because the capture did not finish. Save a file from the archive only saves what it captured.</div><div class="small result-link"><a href="#A4" data-chat="alice">Open this chat in the archive</a></div></div></div>
+    <div class="card result notice" role="status" data-id="result-panel"><span class="result-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-info"></use></svg></span><div class="result-body"><strong>You stopped the capture</strong><div class="small">14&nbsp;new · 1&nbsp;updated · 37&nbsp;already&nbsp;archived · 2&nbsp;images&nbsp;saved</div><div class="small">Everything captured so far is saved in the archive.</div><div class="small">No file was saved, as the capture did not finish.</div><div class="small result-link"><a href="#A4" data-chat="alice">Open this chat in the archive</a><button type="button" class="link small" data-action="save-unsaved">Save a PDF of what is archived</button></div></div></div>
     <div data-id="actions">
       <div data-id="capture-box">
                     <div class="card popup-group">
@@ -2951,23 +3052,18 @@ body {
             </fieldset>
             <label class="field" for="P8-capture-from" hidden data-id="capture-from-field"><span>From</span><input type="date" id="P8-capture-from" max="2026-12-12" data-id="capture-from"></label>
           </div>
-          <p class="muted small" id="P8-capture-hint" data-id="capture-hint">Since the last update, yesterday. Also checks the 2 days before again, for edits and late replies.</p>
-          <details class="disclosure divided" data-id="more">
-            <summary><span class="disclosure-chevron icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span>Options</summary>
-            <div class="disclosure-body">
-              <label class="check" for="P8-opt-rescan">
-                <input type="checkbox" id="P8-opt-rescan" data-id="opt-rescan">
-                <span>Re-read archived parts at normal speed (picks up edits, deletions and missing pictures)</span>
-              </label>
-            </div>
-          </details>
+          <p class="muted small" id="P8-capture-hint" data-id="capture-hint">Capture new messages since your last update (yesterday).</p>
+          <div class="check-field">
+            <label class="check" for="P8-opt-rescan"><input type="checkbox" id="P8-opt-rescan" aria-describedby="P8-rescan-hint" data-id="opt-rescan"><span>Recheck archived messages</span></label>
+            <p class="hint" id="P8-rescan-hint" data-id="rescan-hint">Slower, but captures edits, deletions, and missing pictures.</p>
+          </div>
         </div>
                     <div class="card popup-group">
           <label class="check save-toggle" for="P8-opt-save">
             <input type="checkbox" id="P8-opt-save" checked data-id="opt-save">
             <span>Save a file</span>
           </label>
-          <div class="save-choices" data-id="save-choices"><fieldset class="choice-group"><legend class="group-label">Format</legend><div class="segments format-row"><label class="segment" for="P8-save-format-pdf"><input type="radio" name="P8-save-format" id="P8-save-format-pdf" value="pdf" checked data-id="save-format-pdf"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-printer"></use></svg></span><span>PDF</span></label><label class="segment" for="P8-save-format-text"><input type="radio" name="P8-save-format" id="P8-save-format-text" value="text" data-id="save-format-text"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-text"></use></svg></span><span>Text</span></label><label class="segment" for="P8-save-format-json"><input type="radio" name="P8-save-format" id="P8-save-format-json" value="json" data-id="save-format-json"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-braces"></use></svg></span><span>JSON</span></label><label class="segment" for="P8-save-format-package"><input type="radio" name="P8-save-format" id="P8-save-format-package" value="package" data-id="save-format-package"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-archive"></use></svg></span><span>ZIP package</span></label></div><p class="small save-line" data-part="line">Opens the print dialog to save a PDF.</p></fieldset><fieldset class="choice-group"><legend class="group-label">Include in the file</legend><div class="include-list"><label class="check" for="P8-save-include-images"><input type="checkbox" id="P8-save-include-images" name="save-include" value="images" checked data-id="save-include-images"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-image"></use></svg></span><span>Pictures</span></label><label class="check" for="P8-save-include-attachments"><input type="checkbox" id="P8-save-include-attachments" name="save-include" value="attachments" checked data-id="save-include-attachments"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-paperclip"></use></svg></span><span>File attachments</span></label><label class="check" for="P8-save-include-replies"><input type="checkbox" id="P8-save-include-replies" name="save-include" value="replies" checked data-id="save-include-replies"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-reply"></use></svg></span><span>Reply context</span></label><label class="check" for="P8-save-include-reactions"><input type="checkbox" id="P8-save-include-reactions" name="save-include" value="reactions" checked data-id="save-include-reactions"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-smile"></use></svg></span><span>Reactions</span></label><label class="check" for="P8-save-include-systemMessages"><input type="checkbox" id="P8-save-include-systemMessages" name="save-include" value="systemMessages" checked data-id="save-include-systemMessages"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-info"></use></svg></span><span>System messages</span></label><label class="check" for="P8-save-include-editHistory"><input type="checkbox" id="P8-save-include-editHistory" name="save-include" value="editHistory" checked data-id="save-include-editHistory"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-pencil"></use></svg></span><span>Edit history</span></label></div><p class="muted small save-line" data-part="note" hidden data-id="save-note">JSON and the ZIP package always include file attachments and reply context: they are part of each record.</p></fieldset></div>
+          <div class="save-choices" data-id="save-choices"><fieldset class="choice-group"><legend class="group-label">Format</legend><div class="segments format-row"><label class="segment" for="P8-save-format-pdf"><input type="radio" name="P8-save-format" id="P8-save-format-pdf" value="pdf" checked data-id="save-format-pdf"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-printer"></use></svg></span><span>PDF</span></label><label class="segment" for="P8-save-format-text"><input type="radio" name="P8-save-format" id="P8-save-format-text" value="text" data-id="save-format-text"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-text"></use></svg></span><span>Text</span></label><label class="segment" for="P8-save-format-json"><input type="radio" name="P8-save-format" id="P8-save-format-json" value="json" data-id="save-format-json"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-braces"></use></svg></span><span>JSON</span></label><label class="segment" for="P8-save-format-package"><input type="radio" name="P8-save-format" id="P8-save-format-package" value="package" data-id="save-format-package"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-archive"></use></svg></span><span>ZIP package</span></label></div><p class="small save-line" data-part="line">Opens the print dialog to save a PDF.</p></fieldset><details class="disclosure include-group" data-part="include"><summary><span class="disclosure-chevron"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span><span>Include in the file</span><span class="disclosure-hint" data-part="summary">Everything</span></summary><div class="disclosure-body" role="group" aria-label="Include in the file"><div class="include-list"><label class="check" for="P8-save-include-images"><input type="checkbox" id="P8-save-include-images" name="save-include" value="images" checked data-id="save-include-images"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-image"></use></svg></span><span>Pictures</span></label><label class="check" for="P8-save-include-attachments"><input type="checkbox" id="P8-save-include-attachments" name="save-include" value="attachments" checked data-id="save-include-attachments"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-paperclip"></use></svg></span><span>File attachments</span></label><label class="check" for="P8-save-include-replies"><input type="checkbox" id="P8-save-include-replies" name="save-include" value="replies" checked data-id="save-include-replies"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-reply"></use></svg></span><span>Reply context</span></label><label class="check" for="P8-save-include-reactions"><input type="checkbox" id="P8-save-include-reactions" name="save-include" value="reactions" checked data-id="save-include-reactions"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-smile"></use></svg></span><span>Reactions</span></label><label class="check" for="P8-save-include-systemMessages"><input type="checkbox" id="P8-save-include-systemMessages" name="save-include" value="systemMessages" checked data-id="save-include-systemMessages"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-info"></use></svg></span><span>System messages</span></label><label class="check" for="P8-save-include-editHistory"><input type="checkbox" id="P8-save-include-editHistory" name="save-include" value="editHistory" checked data-id="save-include-editHistory"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-pencil"></use></svg></span><span>Edit history</span></label></div><p class="muted small save-line" data-part="note" hidden data-id="save-note">JSON and the ZIP package always include file attachments and reply context: they are part of each record.</p></div></details></div>
           <button type="button" class="link small save-archived" data-id="btn-save-archived">Save a file from the archive only</button>
         </div>
         <div class="action-bar">
@@ -3006,9 +3102,9 @@ body {
         <h2 class="conv-title" id="P9-conv-title" data-id="conv-title">Bob Brown</h2>
         <span class="badge neutral" data-id="conv-type">1:1 chat</span>
       </div>
-      <div class="small" data-id="arch-summary">164 messages · 15 Jun 2026 – 8 Dec 2026, not back to the start · updated 3 days ago</div>
+      <div class="small" data-id="arch-summary">164 messages · 15 Jun 2026 – 8 Dec 2026, not back to the start</div>
     </div>
-    <div class="card result error" role="status" data-id="result-panel"><span class="result-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-circle-alert"></use></svg></span><div class="result-body"><strong>Failed: Stopped because the message list was not found</strong><div class="small">0 new · 0 updated · 18 already archived</div><div class="small">The message list of this chat was not found on the page.</div><div class="muted small">Start it again to continue; parts already archived are passed quickly.</div><div class="muted small">No file was saved, because the capture did not finish. Save a file from the archive only saves what it captured.</div><div class="small result-link"><a href="#A4" data-chat="bob">Open this chat in the archive</a></div></div></div>
+    <div class="card result error" role="status" data-id="result-panel"><span class="result-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-circle-alert"></use></svg></span><div class="result-body"><strong>Capture failed</strong><div class="small">The message list was not found in the Teams tab.</div><div class="small">Nothing new was captured; the archive is unchanged.</div><div class="small">No file was saved, as the capture did not finish.</div><div class="small">Wait until the chat shows its messages before you continue.</div><div class="small result-link"><a href="#A4" data-chat="bob">Open this chat in the archive</a><button type="button" class="link small" data-action="save-unsaved">Save a PDF of what is archived</button></div></div></div>
     <div data-id="actions">
       <div data-id="capture-box">
                     <div class="card popup-group">
@@ -3032,23 +3128,18 @@ body {
             </fieldset>
             <label class="field" for="P9-capture-from" hidden data-id="capture-from-field"><span>From</span><input type="date" id="P9-capture-from" max="2026-12-12" data-id="capture-from"></label>
           </div>
-          <p class="muted small" id="P9-capture-hint" data-id="capture-hint">Since the last update, 3 days ago. Also checks the 2 days before again, for edits and late replies.</p>
-          <details class="disclosure divided" data-id="more">
-            <summary><span class="disclosure-chevron icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span>Options</summary>
-            <div class="disclosure-body">
-              <label class="check" for="P9-opt-rescan">
-                <input type="checkbox" id="P9-opt-rescan" data-id="opt-rescan">
-                <span>Re-read archived parts at normal speed (picks up edits, deletions and missing pictures)</span>
-              </label>
-            </div>
-          </details>
+          <p class="muted small" id="P9-capture-hint" data-id="capture-hint">Capture new messages since your last update (3&nbsp;days&nbsp;ago).</p>
+          <div class="check-field">
+            <label class="check" for="P9-opt-rescan"><input type="checkbox" id="P9-opt-rescan" aria-describedby="P9-rescan-hint" data-id="opt-rescan"><span>Recheck archived messages</span></label>
+            <p class="hint" id="P9-rescan-hint" data-id="rescan-hint">Slower, but captures edits, deletions, and missing pictures.</p>
+          </div>
         </div>
                     <div class="card popup-group">
           <label class="check save-toggle" for="P9-opt-save">
             <input type="checkbox" id="P9-opt-save" checked data-id="opt-save">
             <span>Save a file</span>
           </label>
-          <div class="save-choices" data-id="save-choices"><fieldset class="choice-group"><legend class="group-label">Format</legend><div class="segments format-row"><label class="segment" for="P9-save-format-pdf"><input type="radio" name="P9-save-format" id="P9-save-format-pdf" value="pdf" checked data-id="save-format-pdf"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-printer"></use></svg></span><span>PDF</span></label><label class="segment" for="P9-save-format-text"><input type="radio" name="P9-save-format" id="P9-save-format-text" value="text" data-id="save-format-text"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-text"></use></svg></span><span>Text</span></label><label class="segment" for="P9-save-format-json"><input type="radio" name="P9-save-format" id="P9-save-format-json" value="json" data-id="save-format-json"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-braces"></use></svg></span><span>JSON</span></label><label class="segment" for="P9-save-format-package"><input type="radio" name="P9-save-format" id="P9-save-format-package" value="package" data-id="save-format-package"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-archive"></use></svg></span><span>ZIP package</span></label></div><p class="small save-line" data-part="line">Opens the print dialog to save a PDF.</p></fieldset><fieldset class="choice-group"><legend class="group-label">Include in the file</legend><div class="include-list"><label class="check" for="P9-save-include-images"><input type="checkbox" id="P9-save-include-images" name="save-include" value="images" checked data-id="save-include-images"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-image"></use></svg></span><span>Pictures</span></label><label class="check" for="P9-save-include-attachments"><input type="checkbox" id="P9-save-include-attachments" name="save-include" value="attachments" checked data-id="save-include-attachments"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-paperclip"></use></svg></span><span>File attachments</span></label><label class="check" for="P9-save-include-replies"><input type="checkbox" id="P9-save-include-replies" name="save-include" value="replies" checked data-id="save-include-replies"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-reply"></use></svg></span><span>Reply context</span></label><label class="check" for="P9-save-include-reactions"><input type="checkbox" id="P9-save-include-reactions" name="save-include" value="reactions" checked data-id="save-include-reactions"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-smile"></use></svg></span><span>Reactions</span></label><label class="check" for="P9-save-include-systemMessages"><input type="checkbox" id="P9-save-include-systemMessages" name="save-include" value="systemMessages" checked data-id="save-include-systemMessages"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-info"></use></svg></span><span>System messages</span></label><label class="check" for="P9-save-include-editHistory"><input type="checkbox" id="P9-save-include-editHistory" name="save-include" value="editHistory" checked data-id="save-include-editHistory"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-pencil"></use></svg></span><span>Edit history</span></label></div><p class="muted small save-line" data-part="note" hidden data-id="save-note">JSON and the ZIP package always include file attachments and reply context: they are part of each record.</p></fieldset></div>
+          <div class="save-choices" data-id="save-choices"><fieldset class="choice-group"><legend class="group-label">Format</legend><div class="segments format-row"><label class="segment" for="P9-save-format-pdf"><input type="radio" name="P9-save-format" id="P9-save-format-pdf" value="pdf" checked data-id="save-format-pdf"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-printer"></use></svg></span><span>PDF</span></label><label class="segment" for="P9-save-format-text"><input type="radio" name="P9-save-format" id="P9-save-format-text" value="text" data-id="save-format-text"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-text"></use></svg></span><span>Text</span></label><label class="segment" for="P9-save-format-json"><input type="radio" name="P9-save-format" id="P9-save-format-json" value="json" data-id="save-format-json"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-braces"></use></svg></span><span>JSON</span></label><label class="segment" for="P9-save-format-package"><input type="radio" name="P9-save-format" id="P9-save-format-package" value="package" data-id="save-format-package"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-archive"></use></svg></span><span>ZIP package</span></label></div><p class="small save-line" data-part="line">Opens the print dialog to save a PDF.</p></fieldset><details class="disclosure include-group" data-part="include"><summary><span class="disclosure-chevron"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span><span>Include in the file</span><span class="disclosure-hint" data-part="summary">Everything</span></summary><div class="disclosure-body" role="group" aria-label="Include in the file"><div class="include-list"><label class="check" for="P9-save-include-images"><input type="checkbox" id="P9-save-include-images" name="save-include" value="images" checked data-id="save-include-images"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-image"></use></svg></span><span>Pictures</span></label><label class="check" for="P9-save-include-attachments"><input type="checkbox" id="P9-save-include-attachments" name="save-include" value="attachments" checked data-id="save-include-attachments"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-paperclip"></use></svg></span><span>File attachments</span></label><label class="check" for="P9-save-include-replies"><input type="checkbox" id="P9-save-include-replies" name="save-include" value="replies" checked data-id="save-include-replies"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-reply"></use></svg></span><span>Reply context</span></label><label class="check" for="P9-save-include-reactions"><input type="checkbox" id="P9-save-include-reactions" name="save-include" value="reactions" checked data-id="save-include-reactions"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-smile"></use></svg></span><span>Reactions</span></label><label class="check" for="P9-save-include-systemMessages"><input type="checkbox" id="P9-save-include-systemMessages" name="save-include" value="systemMessages" checked data-id="save-include-systemMessages"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-info"></use></svg></span><span>System messages</span></label><label class="check" for="P9-save-include-editHistory"><input type="checkbox" id="P9-save-include-editHistory" name="save-include" value="editHistory" checked data-id="save-include-editHistory"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-pencil"></use></svg></span><span>Edit history</span></label></div><p class="muted small save-line" data-part="note" hidden data-id="save-note">JSON and the ZIP package always include file attachments and reply context: they are part of each record.</p></div></details></div>
           <button type="button" class="link small save-archived" data-id="btn-save-archived">Save a file from the archive only</button>
         </div>
         <div class="action-bar">
@@ -3068,7 +3159,7 @@ body {
 
 <!-- P10: Interrupted, can resume -->
 <article class="frame" id="P10" data-size="popup">
-<header class="frame-head"><h3 class="frame-title">P10 Interrupted, can resume</h3><p class="frame-note">The tab was closed during a full history. Resume takes the place of the capture choices.</p></header>
+<header class="frame-head"><h3 class="frame-title">P10 Interrupted, can resume</h3><p class="frame-note">The tab was closed during a full history. What was captured, what is missing and Resume take the place of the capture choices.</p></header>
 <div class="frame-wrap">
 <div class="screen" data-mode="popup" data-chat="alpha">
 <header class="app-header">
@@ -3087,14 +3178,30 @@ body {
         <h2 class="conv-title" id="P10-conv-title" data-id="conv-title">Project Alpha</h2>
         <span class="badge neutral" data-id="conv-type">Group chat</span>
       </div>
-      <div class="small" data-id="arch-summary">2,931 messages · 14 Mar 2025 – 11 Dec 2026, not back to the start, with a gap from 2 Jun 2025 to 19 Aug 2025 · last run 19 hours ago</div>
+      <div class="small" data-id="arch-summary">2,931 messages · 14 Mar 2025 – 11 Dec 2026</div>
     </div>
     <div class="card result" role="status" hidden data-id="result-panel"></div>
     <div data-id="actions">
       <div class="card" data-id="resume-box">
-        <p class="small" data-id="resume-text">The full-history run (started 11 Dec 2026, 18:05) ended early: interrupted (tab closed, reloaded or browser closed). It saw 2,931 messages (2,931 new), back to 14 Mar 2025. Resume passes the archived messages quickly, captures the messages missing between 2 Jun 2025 and 19 Aug 2025, then goes on to the beginning.</p>
+                    <div class="resume-head" data-id="resume-head">
+          <span class="result-icon icon-holder" data-tone="notice" data-id="resume-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-info"></use></svg></span>
+          <h3 class="resume-title" data-id="resume-title">Capture interrupted</h3>
+          <span class="muted small" data-id="resume-when">19 hours ago</span>
+          <p class="small" data-id="resume-reason">The Teams tab was closed or reloaded, or Edge was closed.</p>
+        </div>
+        <dl class="facts small" data-id="resume-facts">
+          <div data-id="resume-captured-row"><dt>Captured</dt><dd data-id="resume-captured">2,931 messages, back to 14 Mar 2025</dd></div>
+          <div data-id="resume-missing-row"><dt>Still missing</dt><dd data-id="resume-missing">2 Jun 2025 to 19 Aug 2025, and anything before 14 Mar 2025</dd></div>
+        </dl>
         <button type="button" class="primary wide" data-id="btn-resume-session"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-play"></use></svg></span>Resume extraction</button>
         <button type="button" class="link small" data-id="btn-other-capture">Start another capture instead</button>
+        <details class="disclosure divided" data-id="resume-more">
+          <summary><span class="disclosure-chevron icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span>Details</summary>
+          <div class="disclosure-body small">
+            <p data-id="resume-run">Full history, started 11 Dec 2026, 18:05.</p>
+            <p data-id="resume-how">Resuming starts at the newest message, as Teams loads older ones only from there. It passes what is archived quickly, then captures the rest.</p>
+          </div>
+        </details>
       </div>
       <div hidden data-id="capture-box">
                     <div class="card popup-group">
@@ -3118,23 +3225,18 @@ body {
             </fieldset>
             <label class="field" for="P10-capture-from" hidden data-id="capture-from-field"><span>From</span><input type="date" id="P10-capture-from" max="2026-12-12" data-id="capture-from"></label>
           </div>
-          <p class="muted small" id="P10-capture-hint" data-id="capture-hint">Since the newest archived message. Also checks the 2 days before again, for edits and late replies.</p>
-          <details class="disclosure divided" data-id="more">
-            <summary><span class="disclosure-chevron icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span>Options</summary>
-            <div class="disclosure-body">
-              <label class="check" for="P10-opt-rescan">
-                <input type="checkbox" id="P10-opt-rescan" data-id="opt-rescan">
-                <span>Re-read archived parts at normal speed (picks up edits, deletions and missing pictures)</span>
-              </label>
-            </div>
-          </details>
+          <p class="muted small" id="P10-capture-hint" data-id="capture-hint">Capture messages newer than the last archived one (11 Dec 2026).</p>
+          <div class="check-field">
+            <label class="check" for="P10-opt-rescan"><input type="checkbox" id="P10-opt-rescan" aria-describedby="P10-rescan-hint" data-id="opt-rescan"><span>Recheck archived messages</span></label>
+            <p class="hint" id="P10-rescan-hint" data-id="rescan-hint">Slower, but captures edits, deletions, and missing pictures.</p>
+          </div>
         </div>
                     <div class="card popup-group">
           <label class="check save-toggle" for="P10-opt-save">
             <input type="checkbox" id="P10-opt-save" checked data-id="opt-save">
             <span>Save a file</span>
           </label>
-          <div class="save-choices" data-id="save-choices"><fieldset class="choice-group"><legend class="group-label">Format</legend><div class="segments format-row"><label class="segment" for="P10-save-format-pdf"><input type="radio" name="P10-save-format" id="P10-save-format-pdf" value="pdf" checked data-id="save-format-pdf"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-printer"></use></svg></span><span>PDF</span></label><label class="segment" for="P10-save-format-text"><input type="radio" name="P10-save-format" id="P10-save-format-text" value="text" data-id="save-format-text"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-text"></use></svg></span><span>Text</span></label><label class="segment" for="P10-save-format-json"><input type="radio" name="P10-save-format" id="P10-save-format-json" value="json" data-id="save-format-json"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-braces"></use></svg></span><span>JSON</span></label><label class="segment" for="P10-save-format-package"><input type="radio" name="P10-save-format" id="P10-save-format-package" value="package" data-id="save-format-package"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-archive"></use></svg></span><span>ZIP package</span></label></div><p class="small save-line" data-part="line">Opens the print dialog to save a PDF.</p></fieldset><fieldset class="choice-group"><legend class="group-label">Include in the file</legend><div class="include-list"><label class="check" for="P10-save-include-images"><input type="checkbox" id="P10-save-include-images" name="save-include" value="images" checked data-id="save-include-images"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-image"></use></svg></span><span>Pictures</span></label><label class="check" for="P10-save-include-attachments"><input type="checkbox" id="P10-save-include-attachments" name="save-include" value="attachments" checked data-id="save-include-attachments"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-paperclip"></use></svg></span><span>File attachments</span></label><label class="check" for="P10-save-include-replies"><input type="checkbox" id="P10-save-include-replies" name="save-include" value="replies" checked data-id="save-include-replies"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-reply"></use></svg></span><span>Reply context</span></label><label class="check" for="P10-save-include-reactions"><input type="checkbox" id="P10-save-include-reactions" name="save-include" value="reactions" checked data-id="save-include-reactions"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-smile"></use></svg></span><span>Reactions</span></label><label class="check" for="P10-save-include-systemMessages"><input type="checkbox" id="P10-save-include-systemMessages" name="save-include" value="systemMessages" checked data-id="save-include-systemMessages"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-info"></use></svg></span><span>System messages</span></label><label class="check" for="P10-save-include-editHistory"><input type="checkbox" id="P10-save-include-editHistory" name="save-include" value="editHistory" checked data-id="save-include-editHistory"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-pencil"></use></svg></span><span>Edit history</span></label></div><p class="muted small save-line" data-part="note" hidden data-id="save-note">JSON and the ZIP package always include file attachments and reply context: they are part of each record.</p></fieldset></div>
+          <div class="save-choices" data-id="save-choices"><fieldset class="choice-group"><legend class="group-label">Format</legend><div class="segments format-row"><label class="segment" for="P10-save-format-pdf"><input type="radio" name="P10-save-format" id="P10-save-format-pdf" value="pdf" checked data-id="save-format-pdf"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-printer"></use></svg></span><span>PDF</span></label><label class="segment" for="P10-save-format-text"><input type="radio" name="P10-save-format" id="P10-save-format-text" value="text" data-id="save-format-text"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-text"></use></svg></span><span>Text</span></label><label class="segment" for="P10-save-format-json"><input type="radio" name="P10-save-format" id="P10-save-format-json" value="json" data-id="save-format-json"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-braces"></use></svg></span><span>JSON</span></label><label class="segment" for="P10-save-format-package"><input type="radio" name="P10-save-format" id="P10-save-format-package" value="package" data-id="save-format-package"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-archive"></use></svg></span><span>ZIP package</span></label></div><p class="small save-line" data-part="line">Opens the print dialog to save a PDF.</p></fieldset><details class="disclosure include-group" data-part="include"><summary><span class="disclosure-chevron"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span><span>Include in the file</span><span class="disclosure-hint" data-part="summary">Everything</span></summary><div class="disclosure-body" role="group" aria-label="Include in the file"><div class="include-list"><label class="check" for="P10-save-include-images"><input type="checkbox" id="P10-save-include-images" name="save-include" value="images" checked data-id="save-include-images"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-image"></use></svg></span><span>Pictures</span></label><label class="check" for="P10-save-include-attachments"><input type="checkbox" id="P10-save-include-attachments" name="save-include" value="attachments" checked data-id="save-include-attachments"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-paperclip"></use></svg></span><span>File attachments</span></label><label class="check" for="P10-save-include-replies"><input type="checkbox" id="P10-save-include-replies" name="save-include" value="replies" checked data-id="save-include-replies"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-reply"></use></svg></span><span>Reply context</span></label><label class="check" for="P10-save-include-reactions"><input type="checkbox" id="P10-save-include-reactions" name="save-include" value="reactions" checked data-id="save-include-reactions"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-smile"></use></svg></span><span>Reactions</span></label><label class="check" for="P10-save-include-systemMessages"><input type="checkbox" id="P10-save-include-systemMessages" name="save-include" value="systemMessages" checked data-id="save-include-systemMessages"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-info"></use></svg></span><span>System messages</span></label><label class="check" for="P10-save-include-editHistory"><input type="checkbox" id="P10-save-include-editHistory" name="save-include" value="editHistory" checked data-id="save-include-editHistory"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-pencil"></use></svg></span><span>Edit history</span></label></div><p class="muted small save-line" data-part="note" hidden data-id="save-note">JSON and the ZIP package always include file attachments and reply context: they are part of each record.</p></div></details></div>
           <button type="button" class="link small save-archived" data-id="btn-save-archived">Save a file from the archive only</button>
         </div>
         <div class="action-bar">
@@ -3194,7 +3296,7 @@ body {
   </div>
 </header>
 <main class="popup-main">
-  <section class="card notice" role="status" data-id="view-message">Open Microsoft Teams in this tab (teams.microsoft.com or teams.cloud.microsoft), sign in as usual, and open the chat you want to archive.</section>
+  <section class="card notice" role="status" data-id="view-message">Open the chat you want to archive in Teams Web (teams.microsoft.com or teams.cloud.microsoft).</section>
 </main>
 </div>
 </div>
@@ -3220,11 +3322,8 @@ body {
       <div class="conv-head">
         <h2 class="conv-title" id="P13-conv-title" data-id="conv-title">No chat detected</h2>
       </div>
-      <div class="muted small" data-id="conv-meta">Open a 1:1 or group chat in Teams.</div>
       <div class="small" data-id="arch-summary"></div>
-      <p class="small" data-id="nothing-hint">
-        Nothing found on this page? Open a chat and wait until its messages are shown. If it still finds nothing, reload the Teams tab.
-      </p>
+      <p class="small" data-id="nothing-hint">Open a chat and wait until its messages are shown. If it is still not found, reload the Teams tab.</p>
     </div>
     <div data-id="actions">
       <div data-id="capture-box">
@@ -3249,22 +3348,17 @@ body {
             </fieldset>
             <label class="field" for="P13-capture-from" hidden data-id="capture-from-field"><span>From</span><input type="date" id="P13-capture-from" disabled max="2026-12-12" data-id="capture-from"></label>
           </div>
-          <details class="disclosure divided" data-id="more">
-            <summary><span class="disclosure-chevron icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span>Options</summary>
-            <div class="disclosure-body">
-              <label class="check" for="P13-opt-rescan">
-                <input type="checkbox" id="P13-opt-rescan" disabled data-id="opt-rescan">
-                <span>Re-read archived parts at normal speed (picks up edits, deletions and missing pictures)</span>
-              </label>
-            </div>
-          </details>
+          <div class="check-field">
+            <label class="check" for="P13-opt-rescan"><input type="checkbox" id="P13-opt-rescan" aria-describedby="P13-rescan-hint" disabled data-id="opt-rescan"><span>Recheck archived messages</span></label>
+            <p class="hint" id="P13-rescan-hint" data-id="rescan-hint">Slower, but captures edits, deletions, and missing pictures.</p>
+          </div>
         </div>
                     <div class="card popup-group">
           <label class="check save-toggle" for="P13-opt-save">
             <input type="checkbox" id="P13-opt-save" disabled checked data-id="opt-save">
             <span>Save a file</span>
           </label>
-          <div class="save-choices" data-id="save-choices"><fieldset class="choice-group"><legend class="group-label">Format</legend><div class="segments format-row"><label class="segment" for="P13-save-format-pdf"><input type="radio" name="P13-save-format" id="P13-save-format-pdf" value="pdf" disabled checked data-id="save-format-pdf"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-printer"></use></svg></span><span>PDF</span></label><label class="segment" for="P13-save-format-text"><input type="radio" name="P13-save-format" id="P13-save-format-text" value="text" disabled data-id="save-format-text"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-text"></use></svg></span><span>Text</span></label><label class="segment" for="P13-save-format-json"><input type="radio" name="P13-save-format" id="P13-save-format-json" value="json" disabled data-id="save-format-json"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-braces"></use></svg></span><span>JSON</span></label><label class="segment" for="P13-save-format-package"><input type="radio" name="P13-save-format" id="P13-save-format-package" value="package" disabled data-id="save-format-package"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-archive"></use></svg></span><span>ZIP package</span></label></div><p class="small save-line" data-part="line">Opens the print dialog to save a PDF.</p></fieldset><fieldset class="choice-group"><legend class="group-label">Include in the file</legend><div class="include-list"><label class="check" for="P13-save-include-images"><input type="checkbox" id="P13-save-include-images" name="save-include" value="images" disabled checked data-id="save-include-images"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-image"></use></svg></span><span>Pictures</span></label><label class="check" for="P13-save-include-attachments"><input type="checkbox" id="P13-save-include-attachments" name="save-include" value="attachments" disabled checked data-id="save-include-attachments"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-paperclip"></use></svg></span><span>File attachments</span></label><label class="check" for="P13-save-include-replies"><input type="checkbox" id="P13-save-include-replies" name="save-include" value="replies" disabled checked data-id="save-include-replies"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-reply"></use></svg></span><span>Reply context</span></label><label class="check" for="P13-save-include-reactions"><input type="checkbox" id="P13-save-include-reactions" name="save-include" value="reactions" disabled checked data-id="save-include-reactions"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-smile"></use></svg></span><span>Reactions</span></label><label class="check" for="P13-save-include-systemMessages"><input type="checkbox" id="P13-save-include-systemMessages" name="save-include" value="systemMessages" disabled checked data-id="save-include-systemMessages"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-info"></use></svg></span><span>System messages</span></label><label class="check" for="P13-save-include-editHistory"><input type="checkbox" id="P13-save-include-editHistory" name="save-include" value="editHistory" disabled checked data-id="save-include-editHistory"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-pencil"></use></svg></span><span>Edit history</span></label></div><p class="muted small save-line" data-part="note" hidden data-id="save-note">JSON and the ZIP package always include file attachments and reply context: they are part of each record.</p></fieldset></div>
+          <div class="save-choices" data-id="save-choices"><fieldset class="choice-group"><legend class="group-label">Format</legend><div class="segments format-row"><label class="segment" for="P13-save-format-pdf"><input type="radio" name="P13-save-format" id="P13-save-format-pdf" value="pdf" disabled checked data-id="save-format-pdf"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-printer"></use></svg></span><span>PDF</span></label><label class="segment" for="P13-save-format-text"><input type="radio" name="P13-save-format" id="P13-save-format-text" value="text" disabled data-id="save-format-text"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-text"></use></svg></span><span>Text</span></label><label class="segment" for="P13-save-format-json"><input type="radio" name="P13-save-format" id="P13-save-format-json" value="json" disabled data-id="save-format-json"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-braces"></use></svg></span><span>JSON</span></label><label class="segment" for="P13-save-format-package"><input type="radio" name="P13-save-format" id="P13-save-format-package" value="package" disabled data-id="save-format-package"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-archive"></use></svg></span><span>ZIP package</span></label></div><p class="small save-line" data-part="line">Opens the print dialog to save a PDF.</p></fieldset><details class="disclosure include-group" data-part="include"><summary><span class="disclosure-chevron"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span><span>Include in the file</span><span class="disclosure-hint" data-part="summary">Everything</span></summary><div class="disclosure-body" role="group" aria-label="Include in the file"><div class="include-list"><label class="check" for="P13-save-include-images"><input type="checkbox" id="P13-save-include-images" name="save-include" value="images" disabled checked data-id="save-include-images"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-image"></use></svg></span><span>Pictures</span></label><label class="check" for="P13-save-include-attachments"><input type="checkbox" id="P13-save-include-attachments" name="save-include" value="attachments" disabled checked data-id="save-include-attachments"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-paperclip"></use></svg></span><span>File attachments</span></label><label class="check" for="P13-save-include-replies"><input type="checkbox" id="P13-save-include-replies" name="save-include" value="replies" disabled checked data-id="save-include-replies"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-reply"></use></svg></span><span>Reply context</span></label><label class="check" for="P13-save-include-reactions"><input type="checkbox" id="P13-save-include-reactions" name="save-include" value="reactions" disabled checked data-id="save-include-reactions"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-smile"></use></svg></span><span>Reactions</span></label><label class="check" for="P13-save-include-systemMessages"><input type="checkbox" id="P13-save-include-systemMessages" name="save-include" value="systemMessages" disabled checked data-id="save-include-systemMessages"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-info"></use></svg></span><span>System messages</span></label><label class="check" for="P13-save-include-editHistory"><input type="checkbox" id="P13-save-include-editHistory" name="save-include" value="editHistory" disabled checked data-id="save-include-editHistory"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-pencil"></use></svg></span><span>Edit history</span></label></div><p class="muted small save-line" data-part="note" hidden data-id="save-note">JSON and the ZIP package always include file attachments and reply context: they are part of each record.</p></div></details></div>
           <button type="button" class="link small save-archived" hidden disabled data-id="btn-save-archived">Save a file from the archive only</button>
         </div>
         <div class="action-bar">
@@ -3306,7 +3400,7 @@ body {
         <h2 class="conv-title" id="S1-conv-title" data-id="conv-title">Design review</h2>
         <span class="badge neutral" data-id="conv-type">Group chat</span>
       </div>
-      <div class="small" data-id="arch-summary">130 messages · complete back to 7 Sept 2026 · updated 3 days ago</div>
+      <div class="small" data-id="arch-summary">130 messages · complete back to 7 Sept 2026</div>
     </div>
     <div data-id="actions">
       <div data-id="capture-box">
@@ -3331,23 +3425,18 @@ body {
             </fieldset>
             <label class="field" for="S1-capture-from" hidden data-id="capture-from-field"><span>From</span><input type="date" id="S1-capture-from" max="2026-12-12" data-id="capture-from"></label>
           </div>
-          <p class="muted small" id="S1-capture-hint" data-id="capture-hint">Since the last update, 3 days ago. Also checks the 2 days before again, for edits and late replies.</p>
-          <details class="disclosure divided" data-id="more">
-            <summary><span class="disclosure-chevron icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span>Options</summary>
-            <div class="disclosure-body">
-              <label class="check" for="S1-opt-rescan">
-                <input type="checkbox" id="S1-opt-rescan" data-id="opt-rescan">
-                <span>Re-read archived parts at normal speed (picks up edits, deletions and missing pictures)</span>
-              </label>
-            </div>
-          </details>
+          <p class="muted small" id="S1-capture-hint" data-id="capture-hint">Capture new messages since your last update (3&nbsp;days&nbsp;ago).</p>
+          <div class="check-field">
+            <label class="check" for="S1-opt-rescan"><input type="checkbox" id="S1-opt-rescan" aria-describedby="S1-rescan-hint" data-id="opt-rescan"><span>Recheck archived messages</span></label>
+            <p class="hint" id="S1-rescan-hint" data-id="rescan-hint">Slower, but captures edits, deletions, and missing pictures.</p>
+          </div>
         </div>
                     <div class="card popup-group">
           <label class="check save-toggle" for="S1-opt-save">
             <input type="checkbox" id="S1-opt-save" checked data-id="opt-save">
             <span>Save a file</span>
           </label>
-          <div class="save-choices" data-id="save-choices"><fieldset class="choice-group"><legend class="group-label">Format</legend><div class="segments format-row"><label class="segment" for="S1-save-format-pdf"><input type="radio" name="S1-save-format" id="S1-save-format-pdf" value="pdf" checked data-id="save-format-pdf"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-printer"></use></svg></span><span>PDF</span></label><label class="segment" for="S1-save-format-text"><input type="radio" name="S1-save-format" id="S1-save-format-text" value="text" data-id="save-format-text"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-text"></use></svg></span><span>Text</span></label><label class="segment" for="S1-save-format-json"><input type="radio" name="S1-save-format" id="S1-save-format-json" value="json" data-id="save-format-json"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-braces"></use></svg></span><span>JSON</span></label><label class="segment" for="S1-save-format-package"><input type="radio" name="S1-save-format" id="S1-save-format-package" value="package" data-id="save-format-package"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-archive"></use></svg></span><span>ZIP package</span></label></div><p class="small save-line" data-part="line">Opens the print dialog to save a PDF.</p></fieldset><fieldset class="choice-group"><legend class="group-label">Include in the file</legend><div class="include-list"><label class="check" for="S1-save-include-images"><input type="checkbox" id="S1-save-include-images" name="save-include" value="images" checked data-id="save-include-images"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-image"></use></svg></span><span>Pictures</span></label><label class="check" for="S1-save-include-attachments"><input type="checkbox" id="S1-save-include-attachments" name="save-include" value="attachments" checked data-id="save-include-attachments"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-paperclip"></use></svg></span><span>File attachments</span></label><label class="check" for="S1-save-include-replies"><input type="checkbox" id="S1-save-include-replies" name="save-include" value="replies" checked data-id="save-include-replies"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-reply"></use></svg></span><span>Reply context</span></label><label class="check" for="S1-save-include-reactions"><input type="checkbox" id="S1-save-include-reactions" name="save-include" value="reactions" checked data-id="save-include-reactions"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-smile"></use></svg></span><span>Reactions</span></label><label class="check" for="S1-save-include-systemMessages"><input type="checkbox" id="S1-save-include-systemMessages" name="save-include" value="systemMessages" checked data-id="save-include-systemMessages"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-info"></use></svg></span><span>System messages</span></label><label class="check" for="S1-save-include-editHistory"><input type="checkbox" id="S1-save-include-editHistory" name="save-include" value="editHistory" checked data-id="save-include-editHistory"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-pencil"></use></svg></span><span>Edit history</span></label></div><p class="muted small save-line" data-part="note" hidden data-id="save-note">JSON and the ZIP package always include file attachments and reply context: they are part of each record.</p></fieldset></div>
+          <div class="save-choices" data-id="save-choices"><fieldset class="choice-group"><legend class="group-label">Format</legend><div class="segments format-row"><label class="segment" for="S1-save-format-pdf"><input type="radio" name="S1-save-format" id="S1-save-format-pdf" value="pdf" checked data-id="save-format-pdf"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-printer"></use></svg></span><span>PDF</span></label><label class="segment" for="S1-save-format-text"><input type="radio" name="S1-save-format" id="S1-save-format-text" value="text" data-id="save-format-text"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-text"></use></svg></span><span>Text</span></label><label class="segment" for="S1-save-format-json"><input type="radio" name="S1-save-format" id="S1-save-format-json" value="json" data-id="save-format-json"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-braces"></use></svg></span><span>JSON</span></label><label class="segment" for="S1-save-format-package"><input type="radio" name="S1-save-format" id="S1-save-format-package" value="package" data-id="save-format-package"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-file-archive"></use></svg></span><span>ZIP package</span></label></div><p class="small save-line" data-part="line">Opens the print dialog to save a PDF.</p></fieldset><details class="disclosure include-group" data-part="include"><summary><span class="disclosure-chevron"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span><span>Include in the file</span><span class="disclosure-hint" data-part="summary">Everything</span></summary><div class="disclosure-body" role="group" aria-label="Include in the file"><div class="include-list"><label class="check" for="S1-save-include-images"><input type="checkbox" id="S1-save-include-images" name="save-include" value="images" checked data-id="save-include-images"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-image"></use></svg></span><span>Pictures</span></label><label class="check" for="S1-save-include-attachments"><input type="checkbox" id="S1-save-include-attachments" name="save-include" value="attachments" checked data-id="save-include-attachments"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-paperclip"></use></svg></span><span>File attachments</span></label><label class="check" for="S1-save-include-replies"><input type="checkbox" id="S1-save-include-replies" name="save-include" value="replies" checked data-id="save-include-replies"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-reply"></use></svg></span><span>Reply context</span></label><label class="check" for="S1-save-include-reactions"><input type="checkbox" id="S1-save-include-reactions" name="save-include" value="reactions" checked data-id="save-include-reactions"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-smile"></use></svg></span><span>Reactions</span></label><label class="check" for="S1-save-include-systemMessages"><input type="checkbox" id="S1-save-include-systemMessages" name="save-include" value="systemMessages" checked data-id="save-include-systemMessages"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-info"></use></svg></span><span>System messages</span></label><label class="check" for="S1-save-include-editHistory"><input type="checkbox" id="S1-save-include-editHistory" name="save-include" value="editHistory" checked data-id="save-include-editHistory"><span class="icon-holder check-icon"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-pencil"></use></svg></span><span>Edit history</span></label></div><p class="muted small save-line" data-part="note" hidden data-id="save-note">JSON and the ZIP package always include file attachments and reply context: they are part of each record.</p></div></details></div>
           <button type="button" class="link small save-archived" data-id="btn-save-archived">Save a file from the archive only</button>
         </div>
         <div class="action-bar">
@@ -3453,15 +3542,17 @@ body {
       </div>
       <form class="card settings-card" aria-labelledby="A1-general-title" novalidate data-id="settings-form">
         <h3 id="A1-general-title" class="sub-title" data-id="general-title">General</h3>
-        <div class="settings-grid" data-id="settings-general-fields"><label class="field" for="A1-scroll-speed"><span>Scrolling speed</span><select id="A1-scroll-speed" data-id="scroll-speed"><option value="gentle">Gentle: slower, for slow computers or connections</option><option value="normal" selected>Normal</option><option value="fast">Fast: shorter waits, for fast computers</option></select></label><label class="field" for="A1-maxDurationMinutes"><span>Maximum run duration (minutes)</span><input type="number" id="A1-maxDurationMinutes" name="maxDurationMinutes" min="1" max="1440" step="1" inputmode="decimal" value="360" data-id="maxDurationMinutes"><span class="hint">1 to 1,440</span></label><label class="field" for="A1-updateOverlapDays"><span>Update: days before the last update to check again for edits and late replies</span><input type="number" id="A1-updateOverlapDays" name="updateOverlapDays" min="0" max="30" step="1" inputmode="decimal" value="2" data-id="updateOverlapDays"><span class="hint">0 to 30</span></label><label class="field" for="A1-selfDisplayName"><span>Your display name (sender of your own messages)</span><input type="text" id="A1-selfDisplayName" maxlength="200" data-id="selfDisplayName"></label><label class="field" for="A1-dateOrder"><span>Date order used by Teams (fallback only)</span><select id="A1-dateOrder" data-id="dateOrder"><option value="auto" selected>Automatic (browser language)</option><option value="MDY">Month/Day/Year</option><option value="DMY">Day/Month/Year</option><option value="YMD">Year/Month/Day</option></select></label><label class="check field" for="A1-saveImages"><input type="checkbox" id="A1-saveImages" checked data-id="saveImages"><span>Keep the pictures shown in messages while capturing (the copy Teams already displays). Without them, no saved file can include pictures.</span></label><label class="check field" for="A1-captureInBackground"><input type="checkbox" id="A1-captureInBackground" data-id="captureInBackground"><span>Keep capturing while you use other tabs. Edge asks you to allow this first. It then keeps drawing the Teams tab while it is hidden or Edge is minimised, as Teams loads no messages otherwise; the picture of the tab is not read, saved or sent. Keep the Teams tab itself open.</span></label><label class="check field" for="A1-pauseWhenHidden"><input type="checkbox" id="A1-pauseWhenHidden" checked data-id="pauseWhenHidden"><span>Pause while the Teams tab is hidden and not kept drawn (recommended: Teams loads no messages then)</span></label></div>
+        <div class="settings-grid" data-id="settings-general-fields"><div class="field"><label for="A1-scroll-speed">Scrolling speed</label><select id="A1-scroll-speed" data-id="scroll-speed"><option value="gentle">Gentle: slower, for slow computers or connections</option><option value="normal" selected>Normal</option><option value="fast">Fast: shorter waits, for fast computers</option></select></div><div class="field"><label for="A1-maxDurationMinutes">Maximum run duration (minutes)</label><input type="number" id="A1-maxDurationMinutes" name="maxDurationMinutes" min="1" max="1440" step="1" inputmode="decimal" aria-describedby="A1-maxDurationMinutes-hint" value="360" data-id="maxDurationMinutes"><p class="hint" id="A1-maxDurationMinutes-hint" data-id="maxDurationMinutes-hint">1 to 1,440</p></div><div class="field"><label for="A1-updateOverlapDays">New messages: days to check again</label><input type="number" id="A1-updateOverlapDays" name="updateOverlapDays" min="0" max="30" step="1" inputmode="decimal" aria-describedby="A1-updateOverlapDays-hint" value="2" data-id="updateOverlapDays"><p class="hint" id="A1-updateOverlapDays-hint" data-id="updateOverlapDays-hint">Before the last update, for edits and late replies. 0 to 30.</p></div><div class="field"><label for="A1-selfDisplayName">Your display name</label><input type="text" id="A1-selfDisplayName" maxlength="200" aria-describedby="A1-selfDisplayName-hint" data-id="selfDisplayName"><p class="hint" id="A1-selfDisplayName-hint" data-id="selfDisplayName-hint">Used as the sender of your own messages, which Teams shows without a name.</p></div><div class="field"><label for="A1-dateOrder">Date order in Teams</label><select id="A1-dateOrder" aria-describedby="A1-dateOrder-hint" data-id="dateOrder"><option value="auto" selected>Automatic (browser language)</option><option value="MDY">Month/Day/Year</option><option value="DMY">Day/Month/Year</option><option value="YMD">Year/Month/Day</option></select><p class="hint" id="A1-dateOrder-hint" data-id="dateOrder-hint">Used only for a message without an exact time.</p></div><div class="check-field"><label class="check" for="A1-saveImages"><input type="checkbox" id="A1-saveImages" aria-describedby="A1-saveImages-hint-1" checked data-id="saveImages"><span>Keep the pictures shown in messages</span></label><p class="hint" id="A1-saveImages-hint-1" data-id="saveImages-hint-1">Saves the copy Teams displays. Without them, no saved file can include pictures.</p></div><div class="check-field"><label class="check" for="A1-captureInBackground"><input type="checkbox" id="A1-captureInBackground" aria-describedby="A1-captureInBackground-hint-1 A1-captureInBackground-hint-2" data-id="captureInBackground"><span>Background capture</span></label><p class="hint" id="A1-captureInBackground-hint-1" data-id="captureInBackground-hint-1">Keeps a capture going while another tab is in front or Edge is minimised. Start the capture from the toolbar button on the Teams tab. Closing or reloading that tab, or closing Edge, interrupts it; you can resume it later.</p><p class="hint" id="A1-captureInBackground-hint-2" data-id="captureInBackground-hint-2">Edge asks for permission first. Its question mentions all websites, but the extension still reads only Teams. It captures the Teams tab so that Teams keeps loading messages; the picture is not read, saved or sent.</p></div><div class="check-field"><label class="check" for="A1-pauseWhenHidden"><input type="checkbox" id="A1-pauseWhenHidden" aria-describedby="A1-pauseWhenHidden-hint-1" checked data-id="pauseWhenHidden"><span>Pause while the Teams tab is hidden</span></label><p class="hint" id="A1-pauseWhenHidden-hint-1" data-id="pauseWhenHidden-hint-1">Recommended: Teams loads no messages in a hidden tab, so a capture could end too early. A background capture does not pause.</p></div></div>
         <details class="disclosure divided advanced" data-id="settings-advanced">
           <summary data-id="advanced-title"><span class="disclosure-chevron icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-chevron-right"></use></svg></span>Advanced<span class="disclosure-hint" data-id="advanced-hint">14 settings</span></summary>
           <div class="disclosure-body">
-            <div class="settings-grid" data-id="settings-fields"><label class="field" for="A1-scrollIntervalMs"><span>Scroll interval while capturing (ms)</span><input type="number" id="A1-scrollIntervalMs" name="scrollIntervalMs" min="250" max="60000" step="1" inputmode="decimal" value="600" data-id="scrollIntervalMs"><span class="hint">250 to 60,000</span></label><label class="field" for="A1-seekIntervalMs"><span>Scroll interval through archived parts (ms)</span><input type="number" id="A1-seekIntervalMs" name="seekIntervalMs" min="100" max="60000" step="1" inputmode="decimal" value="300" data-id="seekIntervalMs"><span class="hint">100 to 60,000</span></label><label class="field" for="A1-scrollStepRatio"><span>Scroll step (fraction of the visible height)</span><input type="number" id="A1-scrollStepRatio" name="scrollStepRatio" min="0.2" max="3" step="0.05" inputmode="decimal" value="0.8" data-id="scrollStepRatio"><span class="hint">0.2 to 3</span></label><label class="field" for="A1-scrollAnimationMs"><span>Smooth scrolling: animation per step (ms, 0 = off)</span><input type="number" id="A1-scrollAnimationMs" name="scrollAnimationMs" min="0" max="2000" step="1" inputmode="decimal" value="250" data-id="scrollAnimationMs"><span class="hint">0 to 2,000</span></label><label class="field" for="A1-settleQuietMs"><span>Render quiet period (ms)</span><input type="number" id="A1-settleQuietMs" name="settleQuietMs" min="100" max="10000" step="1" inputmode="decimal" value="350" data-id="settleQuietMs"><span class="hint">100 to 10,000</span></label><label class="field" for="A1-settleTimeoutMs"><span>Maximum render wait per step (ms)</span><input type="number" id="A1-settleTimeoutMs" name="settleTimeoutMs" min="500" max="120000" step="1" inputmode="decimal" value="6000" data-id="settleTimeoutMs"><span class="hint">500 to 120,000</span></label><label class="field" for="A1-topLoadTimeoutMs"><span>Wait for older history at the top (ms)</span><input type="number" id="A1-topLoadTimeoutMs" name="topLoadTimeoutMs" min="1000" max="120000" step="1" inputmode="decimal" value="20000" data-id="topLoadTimeoutMs"><span class="hint">1,000 to 120,000</span></label><label class="field" for="A1-maxNoProgressPasses"><span>Attempts at the top before finishing</span><input type="number" id="A1-maxNoProgressPasses" name="maxNoProgressPasses" min="1" max="20" step="1" inputmode="decimal" value="6" data-id="maxNoProgressPasses"><span class="hint">1 to 20</span></label><label class="field" for="A1-maxStallPasses"><span>Steps without new messages before stopping</span><input type="number" id="A1-maxStallPasses" name="maxStallPasses" min="3" max="500" step="1" inputmode="decimal" value="25" data-id="maxStallPasses"><span class="hint">3 to 500</span></label><label class="field" for="A1-maxSteps"><span>Maximum scroll steps per run</span><input type="number" id="A1-maxSteps" name="maxSteps" min="1" max="1000000" step="1" inputmode="decimal" value="50000" data-id="maxSteps"><span class="hint">1 to 1,000,000</span></label><label class="field" for="A1-incrementalOverlap"><span>Update: archived messages to see again before stopping (at least)</span><input type="number" id="A1-incrementalOverlap" name="incrementalOverlap" min="1" max="500" step="1" inputmode="decimal" value="8" data-id="incrementalOverlap"><span class="hint">1 to 500</span></label><label class="field" for="A1-maxImageMB"><span>Largest image to save (MB)</span><input type="number" id="A1-maxImageMB" name="maxImageMB" min="1" max="50" step="1" inputmode="decimal" value="10" data-id="maxImageMB"><span class="hint">1 to 50</span></label><label class="check field" for="A1-rescanByDefault"><input type="checkbox" id="A1-rescanByDefault" data-id="rescanByDefault"><span>Re-read archived parts at normal speed by default (the popup’s option under Options)</span></label></div>
-            <label class="field wide" for="A1-selectorOverrides">
-              <span>Selector overrides (JSON): replace individual entries of the built-in Teams selector profile</span>
-              <textarea id="A1-selectorOverrides" rows="8" spellcheck="false" placeholder="{ &quot;messageItem&quot;: [&quot;[data-tid=&quot;chat-pane-item&quot;]&quot;] }" data-id="selectorOverrides"></textarea>
-            </label>
+            <p class="hint">The defaults suit most chats. Change these only when a capture misses messages or is too slow.</p>
+            <div class="settings-fields" data-id="settings-fields"><fieldset class="settings-group"><legend class="group-label">Scrolling</legend><div class="settings-grid"><div class="field"><label for="A1-scrollIntervalMs">Scroll interval while capturing (ms)</label><input type="number" id="A1-scrollIntervalMs" name="scrollIntervalMs" min="250" max="60000" step="1" inputmode="decimal" aria-describedby="A1-scrollIntervalMs-hint" value="600" data-id="scrollIntervalMs"><p class="hint" id="A1-scrollIntervalMs-hint" data-id="scrollIntervalMs-hint">250 to 60,000</p></div><div class="field"><label for="A1-seekIntervalMs">Scroll interval through archived parts (ms)</label><input type="number" id="A1-seekIntervalMs" name="seekIntervalMs" min="100" max="60000" step="1" inputmode="decimal" aria-describedby="A1-seekIntervalMs-hint" value="300" data-id="seekIntervalMs"><p class="hint" id="A1-seekIntervalMs-hint" data-id="seekIntervalMs-hint">100 to 60,000</p></div><div class="field"><label for="A1-scrollStepRatio">Scroll step</label><input type="number" id="A1-scrollStepRatio" name="scrollStepRatio" min="0.2" max="3" step="0.05" inputmode="decimal" aria-describedby="A1-scrollStepRatio-hint" value="0.8" data-id="scrollStepRatio"><p class="hint" id="A1-scrollStepRatio-hint" data-id="scrollStepRatio-hint">A fraction of the visible height. 0.2 to 3.</p></div><div class="field"><label for="A1-scrollAnimationMs">Smooth scrolling per step (ms)</label><input type="number" id="A1-scrollAnimationMs" name="scrollAnimationMs" min="0" max="2000" step="1" inputmode="decimal" aria-describedby="A1-scrollAnimationMs-hint" value="250" data-id="scrollAnimationMs"><p class="hint" id="A1-scrollAnimationMs-hint" data-id="scrollAnimationMs-hint">0 turns it off. 0 to 2,000.</p></div></div></fieldset><fieldset class="settings-group"><legend class="group-label">Waiting for Teams</legend><div class="settings-grid"><div class="field"><label for="A1-settleQuietMs">Render quiet period (ms)</label><input type="number" id="A1-settleQuietMs" name="settleQuietMs" min="100" max="10000" step="1" inputmode="decimal" aria-describedby="A1-settleQuietMs-hint" value="350" data-id="settleQuietMs"><p class="hint" id="A1-settleQuietMs-hint" data-id="settleQuietMs-hint">100 to 10,000</p></div><div class="field"><label for="A1-settleTimeoutMs">Maximum render wait per step (ms)</label><input type="number" id="A1-settleTimeoutMs" name="settleTimeoutMs" min="500" max="120000" step="1" inputmode="decimal" aria-describedby="A1-settleTimeoutMs-hint" value="6000" data-id="settleTimeoutMs"><p class="hint" id="A1-settleTimeoutMs-hint" data-id="settleTimeoutMs-hint">500 to 120,000</p></div><div class="field"><label for="A1-topLoadTimeoutMs">Wait for older history at the top (ms)</label><input type="number" id="A1-topLoadTimeoutMs" name="topLoadTimeoutMs" min="1000" max="120000" step="1" inputmode="decimal" aria-describedby="A1-topLoadTimeoutMs-hint" value="20000" data-id="topLoadTimeoutMs"><p class="hint" id="A1-topLoadTimeoutMs-hint" data-id="topLoadTimeoutMs-hint">1,000 to 120,000</p></div></div></fieldset><fieldset class="settings-group"><legend class="group-label">When a capture ends</legend><div class="settings-grid"><div class="field"><label for="A1-maxNoProgressPasses">Attempts at the top before finishing</label><input type="number" id="A1-maxNoProgressPasses" name="maxNoProgressPasses" min="1" max="20" step="1" inputmode="decimal" aria-describedby="A1-maxNoProgressPasses-hint" value="6" data-id="maxNoProgressPasses"><p class="hint" id="A1-maxNoProgressPasses-hint" data-id="maxNoProgressPasses-hint">1 to 20</p></div><div class="field"><label for="A1-maxStallPasses">Steps without new messages before stopping</label><input type="number" id="A1-maxStallPasses" name="maxStallPasses" min="3" max="500" step="1" inputmode="decimal" aria-describedby="A1-maxStallPasses-hint" value="25" data-id="maxStallPasses"><p class="hint" id="A1-maxStallPasses-hint" data-id="maxStallPasses-hint">3 to 500</p></div><div class="field"><label for="A1-maxSteps">Maximum scroll steps per run</label><input type="number" id="A1-maxSteps" name="maxSteps" min="1" max="1000000" step="1" inputmode="decimal" aria-describedby="A1-maxSteps-hint" value="50000" data-id="maxSteps"><p class="hint" id="A1-maxSteps-hint" data-id="maxSteps-hint">1 to 1,000,000</p></div><div class="field"><label for="A1-incrementalOverlap">New messages: archived messages to see again</label><input type="number" id="A1-incrementalOverlap" name="incrementalOverlap" min="1" max="500" step="1" inputmode="decimal" aria-describedby="A1-incrementalOverlap-hint" value="8" data-id="incrementalOverlap"><p class="hint" id="A1-incrementalOverlap-hint" data-id="incrementalOverlap-hint">At least this many before it stops. 1 to 500.</p></div></div></fieldset><fieldset class="settings-group"><legend class="group-label">Reading</legend><div class="settings-grid"><div class="field"><label for="A1-maxImageMB">Largest image to save (MB)</label><input type="number" id="A1-maxImageMB" name="maxImageMB" min="1" max="50" step="1" inputmode="decimal" aria-describedby="A1-maxImageMB-hint" value="10" data-id="maxImageMB"><p class="hint" id="A1-maxImageMB-hint" data-id="maxImageMB-hint">Larger ones keep only their name and link. 1 to 50.</p></div><div class="check-field"><label class="check" for="A1-rescanByDefault"><input type="checkbox" id="A1-rescanByDefault" aria-describedby="A1-rescanByDefault-hint-1" data-id="rescanByDefault"><span>Recheck archived messages by default</span></label><p class="hint" id="A1-rescanByDefault-hint-1" data-id="rescanByDefault-hint-1">Ticks this option in the popup.</p></div></div></fieldset></div>
+            <div class="field wide">
+              <label for="A1-selectorOverrides">Selector overrides (JSON)</label>
+              <textarea id="A1-selectorOverrides" rows="8" spellcheck="false" aria-describedby="A1-selectorOverrides-hint" placeholder="{ &quot;messageItem&quot;: [&quot;[data-tid=&quot;chat-pane-item&quot;]&quot;] }" data-id="selectorOverrides"></textarea>
+              <p class="hint" id="A1-selectorOverrides-hint" data-id="selectorOverrides-hint">Replaces single entries of the built-in Teams selectors, for when a change in Teams keeps messages from being found.</p>
+            </div>
             <div class="button-row">
               <button type="button" data-id="btn-defaults">Reset to defaults</button>
               <button type="button" data-id="btn-insert-selectors">Insert default selectors</button>
@@ -3475,7 +3566,7 @@ body {
       </form>
     </section>
     <footer class="muted small about-line">
-      <span data-id="about-version">Teams Chat Scraper, version 1.12.1</span>. An independent extension, not made by or affiliated with Microsoft. Microsoft
+      <span data-id="about-version">Teams Chat Scraper, version 1.13.0</span>. An independent extension, not made by or affiliated with Microsoft. Microsoft
       Teams is a trademark of the Microsoft group of companies. It reads only the chats Teams Web shows you, and keeps them in this
       browser profile.
     </footer>
@@ -4208,10 +4299,16 @@ let run = null;
 const labelOf = (chat) => chat.displayName || chat.title;
 const archived = () => Object.entries(chats).filter(([, chat]) => chat.messages > 0);
 
-function historyOf(chat) {
+/** The line under a chat's name. Without `missing` it leaves out what the resume box says. */
+function archiveLine(chat, { missing = true } = {}) {
   if (chat.messages === 0) return 'Not archived yet';
-  const reach = chat.complete ? `complete back to ${chat.oldest}` : `${chat.oldest} – ${chat.newest}, not back to the start${chat.gap ? `, with ${chat.gap}` : ''}`;
-  return `${countOf(chat.messages, 'message')} · ${reach} · ${chat.hasUpdate ? 'updated' : 'last run'} ${chat.updated}`;
+  const lacks = missing ? `, not back to the start${chat.gap ? `, with ${chat.gap}` : ''}` : '';
+  return `${countOf(chat.messages, 'message')} · ${chat.complete ? `complete back to ${chat.oldest}` : `${chat.oldest} – ${chat.newest}${lacks}`}`;
+}
+
+/** The same on the archive page, with when the chat was last updated. */
+function historyOf(chat) {
+  return chat.messages === 0 ? archiveLine(chat) : `${archiveLine(chat)} · ${chat.hasUpdate ? 'updated' : 'last run'} ${chat.updated}`;
 }
 
 // ------------------------------------------------- moving between the screens
@@ -4286,7 +4383,7 @@ function restore(id) {
   if (!original) return;
   const screen = screens.get(id);
   screen.innerHTML = original.html;
-  for (const key of ['chat', 'updated']) {
+  for (const key of ['chat', 'updated', 'resumeSave']) {
     if (original[key]) screen.dataset[key] = original[key];
     else delete screen.dataset[key];
   }
@@ -4348,6 +4445,16 @@ function fileNoun({ format, images }) {
   return { pdf: 'a PDF', json: 'a JSON file', package: 'a ZIP package' }[format];
 }
 
+/** What the file includes, beside the closed list: "Everything", "All except reactions". */
+function includeSummary(screen) {
+  const names = (ticked) => [...screen.querySelectorAll('input[name="save-include"]')].filter((box) => box.checked === ticked).map((box) => box.closest('label').textContent.trim().toLowerCase());
+  const [on, off] = [names(true), names(false)];
+  if (off.length === 0) return 'Everything';
+  if (on.length === 0) return 'Messages only';
+  if (off.length <= 2) return `All except ${off.join(' and ')}`;
+  return on.join(', ').replace(/^./, (first) => first.toUpperCase());
+}
+
 /** The line under the formats, and the two boxes JSON and the ZIP package always tick. */
 function updateSaveForm(screen) {
   const choices = saveChoices(screen);
@@ -4362,6 +4469,8 @@ function updateSaveForm(screen) {
   screen.querySelector('[data-part="line"]').textContent = formatLine(choices);
   setHidden(screen, 'save-note', !fixed);
   setText(screen, 'btn-save-confirm', `Save ${fileNoun(choices)}`);
+  const summary = screen.querySelector('[data-part="summary"]');
+  if (summary) summary.textContent = includeSummary(screen);
 }
 
 function fileName(chat, { format, images }) {
@@ -4389,10 +4498,11 @@ function captureChoice(screen) {
 function updateCapture(screen) {
   const chat = chats[screen.dataset.chat] ?? null; // none on P13
   const choice = captureChoice(screen);
-  const passed = part(screen, 'opt-rescan').checked ? 'parts already archived are read again' : 'parts already archived are passed quickly';
-  let line = `Back to the beginning of the chat; ${passed}.`;
-  if (choice.kind === 'update') line = `${chat?.hasUpdate ? `Since the last update, ${screen.dataset.updated ?? chat.updated}.` : 'Since the newest archived message.'} Also checks the 2 days before again, for edits and late replies.`;
-  if (choice.kind === 'range') line = choice.missing ? 'Choose the first day to capture.' : `From ${formatMoment(choice.start)} to now; ${passed}.`;
+  const meets = chat?.messages > 0 && (choice.kind !== 'range' || Date.parse(chat.newest) + DAY_MS > choice.start);
+  const passed = !meets ? '' : part(screen, 'opt-rescan').checked ? ' Archived messages are checked again.' : ' Archived messages are passed quickly.';
+  let line = `Capture everything back to the beginning of the chat.${passed}`;
+  if (choice.kind === 'update') line = chat?.hasUpdate ? `Capture new messages since your last update (${screen.dataset.updated ?? chat.updated}).` : `Capture messages newer than the last archived one (${chat?.newest}).`;
+  if (choice.kind === 'range') line = choice.missing ? 'Choose the first day to capture.' : `Capture messages from ${formatMoment(choice.start)} to now.${passed}`;
   setText(screen, 'capture-hint', line);
   setHidden(screen, 'capture-hint', !chat);
   setHidden(screen, 'capture-period-box', choice.kind !== 'range');
@@ -4446,20 +4556,21 @@ function startRun(job) {
 }
 
 function setPhase(screen, phase, tone) {
-  setText(screen, 'run-phase', phase);
-  setText(screen, 'status-text', phase);
-  part(screen, 'status-bar').dataset.tone = tone;
   const paused = phase === 'Paused';
+  setText(screen, 'run-phase', phase);
+  setText(screen, 'status-detail', paused ? ' · capture paused' : ' · capture running');
+  part(screen, 'status-bar').dataset.tone = tone;
   setHidden(screen, 'btn-pause', paused);
   setHidden(screen, 'btn-continue', !paused);
   part(screen, 'btn-pause').disabled = paused;
 }
 
+/** A full history starts at the newest message and passes what is archived before it finds older ones. */
+const isPassing = () => run?.kind === 'everything' && chats[run.chat].messages > 0 && run.step < run.steps - 1;
+
 function runningPhase() {
   if (run?.step === 0) return 'Starting…';
-  // A full history starts at the newest message and passes what is archived before it finds older ones.
-  const passing = run?.kind === 'everything' && chats[run.chat].messages > 0 && run.step < run.steps - 1;
-  return passing ? `Passing archived messages, back to ${chats[run.chat].oldest}…` : 'Extracting…';
+  return isPassing() ? 'Passing archived messages…' : 'Capturing…';
 }
 
 function drawRun() {
@@ -4471,41 +4582,47 @@ function drawRun() {
   const from = run.kind === 'range' ? run.start : run.kind === 'update' ? NOW.getTime() - 5 * DAY_MS : Date.parse(chat.start ?? chat.oldest);
   const reached = formatDateTime(NOW.getTime() - (NOW.getTime() - from) * share);
   const seconds = Math.round(run.kind === 'update' ? run.step * 4 : seen * 0.9);
-  const name = { update: 'New messages since the last update', everything: 'Full history', range: `Since ${formatDate(run.start)}` }[run.kind];
+  const name = { update: 'New messages', everything: 'Full history', range: `Since ${formatDate(run.start)}` }[run.kind];
   screen.dataset.chat = run.chat;
   setText(screen, 'conv-title', labelOf(chat));
   setText(screen, 'conv-type', chat.typeLabel);
-  setText(screen, 'arch-summary', historyOf(chat));
+  setText(screen, 'arch-summary', archiveLine(chat));
   setText(screen, 'run-elapsed', `${name} · ${formatDuration(seconds)}`);
   for (const [id, value] of [['run-seen', seen], ['run-new', inserted], ['run-updated', updated], ['run-unchanged', unchanged]]) setText(screen, id, number(value));
-  setText(screen, 'run-detail', `${countOf(Math.ceil(seen / 6), 'scroll step')}${images ? ` · ${countOf(images, 'image')} saved` : ''}`);
+  setText(screen, 'run-images', `${countOf(images, 'image')} saved`);
+  setHidden(screen, 'run-images', images === 0);
+  setText(screen, 'run-detail', dotted([`Started ${formatDateTime(NOW)}`, countOf(Math.ceil(seen / 6), 'scroll step'), '0 gap checks']));
   if (run.kind === 'range') setText(screen, 'run-reach', run.step ? `Back to ${reached}, going back to ${formatMoment(run.start)}` : `Going back to ${formatMoment(run.start)}`);
-  else setText(screen, 'run-reach', `Reached back to ${reached}`);
+  else setText(screen, 'run-reach', `Reached back to ${reached}${isPassing() ? `, archived back to ${chat.oldest}` : ''}`);
   setHidden(screen, 'run-reach', run.kind !== 'range' && run.step === 0);
   setHidden(screen, 'run-bar', run.kind !== 'range');
   part(screen, 'run-bar').setAttribute('aria-valuenow', String(Math.round(share * 100)));
   part(screen, 'run-bar-fill').style.width = `${Math.round(share * 100)}%`;
   setHidden(screen, 'run-save', !run.save);
-  if (run.save) setText(screen, 'run-save', `Saves ${fileNoun(run.save)} when the capture ends.`);
+  if (run.save) setText(screen, 'run-save', `Saves ${fileNoun(run.save)} at the end, unless you stop it.`);
   setHidden(screen, 'run-warnings', true);
-  setText(screen, 'status-detail', ` · ${formatDuration(seconds)}`);
-  setText(screen, 'status-count', `${number(seen)} seen`);
   setPhase(screen, runningPhase(), 'busy');
 }
 
-/** The run's result, under the chat in the popup: its tone's icon, then the lines. */
-function showResult(screen, tone, lines) {
+/** "5 new · 2 updated": lines break between the parts, not inside one. */
+const dotted = (parts) => parts.filter(Boolean).map((text) => text.replace(/ /g, '\u00a0')).join(' · ');
+
+/** The run's result, under the chat in the popup: its tone's icon, then the lines, then the links. */
+function showResult(screen, tone, lines, unsaved = null) {
   const panel = part(screen, 'result-panel');
   panel.hidden = false;
   panel.className = `card result ${tone}`;
   const link = el('a', '', 'Open this chat in the archive');
   link.href = '#A4';
   link.dataset.chat = screen.dataset.chat;
+  const save = unsaved && el('button', 'link small', `Save ${fileNoun(unsaved)} of what is archived`);
+  if (save) Object.assign(save, { type: 'button' }).dataset.action = 'save-unsaved';
+  if (save) save.dataset.save = JSON.stringify(unsaved);
   const name = { success: 'circle-check', notice: 'info', error: 'circle-alert' }[tone];
-  panel.replaceChildren(el('span', 'result-icon', icon(name)), el('div', 'result-body', ...lines.filter(Boolean), el('div', 'small result-link', link)));
+  panel.replaceChildren(el('span', 'result-icon', icon(name)), el('div', 'result-body', ...lines.filter(Boolean), el('div', 'small result-link', link, save)));
 }
 
-const countsLine = (inserted, updated, unchanged, images) => `${number(inserted)} new · ${number(updated)} updated · ${number(unchanged)} already archived${images ? ` · ${number(images)} images saved` : ''}`;
+const countsLine = (inserted, updated, unchanged, images) => dotted([`${number(inserted)} new`, `${number(updated)} updated`, `${number(unchanged)} already archived`, images ? `${countOf(images, 'image')} saved` : '']);
 
 /** The chat's card and the capture choices of a popup without a run. */
 function drawIdle(screen, name) {
@@ -4513,7 +4630,7 @@ function drawIdle(screen, name) {
   screen.dataset.chat = name;
   setText(screen, 'conv-title', labelOf(chat));
   setText(screen, 'conv-type', chat.typeLabel);
-  setText(screen, 'arch-summary', historyOf(chat));
+  setText(screen, 'arch-summary', archiveLine(chat));
   part(screen, 'capture-update').checked = true;
   updateCapture(screen);
 }
@@ -4524,10 +4641,11 @@ function finishRun() {
   applyRun(done);
   const screen = screens.get('P7');
   drawIdle(screen, done.chat);
-  const reason = { update: 'Caught up with previously archived messages', range: 'Reached the start of the chosen period', everything: 'Reached the beginning of the conversation' }[done.kind];
+  const reason = { update: 'Caught up with the archived messages.', range: 'Reached the start of the chosen period.', everything: 'Reached the beginning of the chat.' }[done.kind];
   const saved = done.save?.format === 'pdf' ? 'Opened the print dialog to save a PDF.' : done.save && `Saved ${fileName(chats[done.chat], done.save)}.`;
   showResult(screen, 'success', [
-    el('strong', '', `Completed: ${reason}`),
+    el('strong', '', 'Capture complete'),
+    el('div', 'small', reason),
     el('div', 'small', countsLine(done.inserted, done.updated, done.unchanged, done.images)),
     saved && el('div', 'small', saved),
   ]);
@@ -4568,6 +4686,7 @@ function stopRun(screen) {
   const name = screen.dataset.chat;
   const chat = chats[name];
   const images = run?.images ? Math.round((run.images * run.step) / run.steps) : 0;
+  const save = run?.save ?? { format: 'pdf', images: true };
   endRun();
   // What was captured stays archived.
   if (chat.messages === 0) Object.assign(chat, { complete: false, oldest: reached || formatDate(NOW), updated: 'just now', updatedAt: formatDateTime(NOW), lastRun: formatDate(NOW), recent: 100 });
@@ -4576,16 +4695,25 @@ function stopRun(screen) {
   // A full history that is not complete yet offers Resume in place of the capture choices.
   const target = screens.get(full && !chat.complete ? 'P10' : 'P8');
   drawIdle(target, name);
+  const nothingNew = inserted + updated + images === 0;
   showResult(target, 'notice', [
-    el('strong', '', 'Stopped by you'),
-    el('div', 'small', countsLine(inserted, updated, unchanged, images)),
-    el('div', 'muted small', 'Start it again to continue; parts already archived are passed quickly.'),
-    saves && el('div', 'muted small', 'No file was saved, because the capture did not finish. Save a file from the archive only saves what it captured.'),
-  ]);
+    el('strong', '', 'You stopped the capture'),
+    el('div', 'small', nothingNew ? 'Nothing new was captured; the archive is unchanged.' : countsLine(inserted, updated, unchanged, images)),
+    !nothingNew && el('div', 'small', 'Everything captured so far is saved in the archive.'),
+    saves && el('div', 'small', 'No file was saved, as the capture did not finish.'),
+  ], saves && seen > 0 ? save : null);
   if (target.dataset.frame === 'P10') {
     setHidden(target, 'resume-box', false);
     setHidden(target, 'capture-box', true);
-    setText(target, 'resume-text', `The full-history run (started ${formatDateTime(NOW)}) ended early: stopped by you. It saw ${countOf(seen, 'message')} (${number(inserted)} new)${reached ? `, back to ${reached}` : ''}.`);
+    // The result above says how the run ended and what it captured: here, only what is still missing.
+    setHidden(target, 'resume-head', true);
+    setHidden(target, 'resume-captured-row', true);
+    const gap = chat.gap?.replace(/^a gap from /, '');
+    setText(target, 'resume-missing', gap ? `${gap}, and anything before ${chat.oldest}` : `Anything before ${chat.oldest}`);
+    setText(target, 'resume-run', `Full history, started ${formatDateTime(NOW)}.`);
+    setText(target, 'resume-how', `Resuming starts at the newest message, as Teams loads older ones only from there. It passes what is archived quickly, then captures the rest${saves ? ` and saves ${fileNoun(save)}` : ''}.`);
+    setText(target, 'arch-summary', archiveLine(chat, { missing: false }));
+    if (saves) target.dataset.resumeSave = JSON.stringify(save);
   }
   go(target.dataset.frame);
 }
@@ -4929,7 +5057,7 @@ function saveSettings(screen) {
   for (const input of part(screen, 'settings-form').querySelectorAll('input[type="number"]')) {
     const typed = input.value.trim();
     const value = typed === '' ? Number(input.defaultValue) : Math.min(Number(input.max), Math.max(Number(input.min), Number(typed)));
-    if (String(value) !== typed) adjusted.push(input.closest('label').firstElementChild.textContent);
+    if (String(value) !== typed) adjusted.push(input.labels[0].textContent);
     input.value = String(value);
   }
   showSpeed(screen);
@@ -4952,14 +5080,16 @@ const actions = {
     const { kind, start } = captureChoice(screen);
     startRun({ chat: screen.dataset.chat, kind, start, save: part(screen, 'opt-save').checked ? saveChoices(screen) : null, panel: screen.dataset.mode === 'panel' });
   },
-  'btn-resume-session': (screen) => startRun({ chat: screen.dataset.chat, kind: 'everything', start: null, save: { format: 'pdf', images: true } }),
+  'btn-resume-session': (screen) => startRun({ chat: screen.dataset.chat, kind: 'everything', start: null, save: JSON.parse(screen.dataset.resumeSave ?? 'null') }),
   'btn-other-capture': (screen) => {
     setHidden(screen, 'resume-box', true);
     setHidden(screen, 'capture-box', false);
+    setText(screen, 'arch-summary', archiveLine(chats[screen.dataset.chat]));
     updateCapture(screen);
     screen.querySelector('input[name$="-capture"]:checked').focus();
   },
   'btn-save-archived': (screen) => showPage({ chat: screen.dataset.chat, choices: saveChoices(screen), start: captureChoice(screen).start }),
+  'save-unsaved': (screen, target) => showPage({ chat: screen.dataset.chat, choices: JSON.parse(target.dataset.save ?? '{"format":"pdf","images":true}') }),
   'btn-pause': (screen) => {
     if (run) run.paused = true;
     else hint(MOMENT);
@@ -5070,7 +5200,7 @@ document.addEventListener('input', ({ target }) => {
   }
   if (id in SPEEDS.normal) showSpeed(screen);
   if (id === 'captureInBackground' && target.checked) {
-    settingsMessage(screen, 'Allowed. Click "Save settings" to turn it on, then start captures from the toolbar button on the Teams tab.', 'notice');
+    settingsMessage(screen, 'Edge gave permission. Click "Save settings" to turn on background capture.', 'notice');
     hint('Edge asks for the permission here. If it is refused, the box is cleared and the line beside Save settings says so.');
   }
 });

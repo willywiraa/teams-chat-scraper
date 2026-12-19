@@ -764,6 +764,30 @@ button.wide {
   color: var(--muted);
 }
 
+/* What a control does, under it, where its name alone does not say it. */
+.hint {
+  margin: 0;
+  font-size: var(--font-xs);
+  line-height: var(--leading-xs);
+  color: var(--muted);
+}
+
+/* A checkbox with its hint: the hint lines up with the words, not with the box. */
+.check-field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.check-field > .hint {
+  max-width: 104ch;
+  padding-left: calc(16px + var(--space-2));
+}
+
+/* The label keeps a target 24 px tall; the hint closes up to its words. */
+.check-field > .check + .hint {
+  margin-top: calc(-1 * var(--space-2));
+}
+
 input[type='date'],
 input[type='datetime-local'],
 input[type='number'],
@@ -954,7 +978,7 @@ textarea {
   background: var(--accent);
 }
 
-/* A part that opens: Options in the popup, Advanced in the settings. */
+/* A part that opens: Include in the file and Details in the popup, Advanced in the settings. */
 .disclosure > summary {
   display: flex;
   align-items: center;
@@ -992,6 +1016,24 @@ textarea {
   padding: var(--space-2) 0 0 20px;
 }
 
+.disclosure-body > p {
+  margin: 0;
+}
+
+/* Closed, the line sums up what is ticked; open, the boxes show it. */
+.include-group > summary .disclosure-hint {
+  min-width: 0;
+}
+
+.include-group[open] > summary .disclosure-hint {
+  display: none;
+}
+
+.include-group > .disclosure-body {
+  gap: 0;
+  padding-left: 0;
+}
+
 .disclosure.divided {
   border-top: 1px solid var(--border);
   padding-top: var(--space-2);
@@ -1017,7 +1059,7 @@ textarea {
 }
 
 /*
- * The popup's parts, each a card 8 px from the next: the chat, what to capture (with Options),
+ * The popup's parts, each a card 8 px from the next: the chat, what to capture,
  * the file to save (its format, then what it includes). Inside a card, 8 px between its parts.
  */
 #actions,
@@ -1044,6 +1086,58 @@ textarea {
 
 #resume-box button.link {
   justify-self: start;
+  margin-left: calc(-1 * var(--space-1));
+}
+
+#resume-box > .facts {
+  margin-bottom: var(--space-1);
+}
+
+/* How the run ended: its icon and when on one line, then why. */
+.resume-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 2px var(--space-2);
+  align-items: start;
+}
+
+.resume-head > .muted {
+  margin-top: 2px;
+}
+
+.resume-head > p {
+  grid-column: 2 / -1;
+  margin: 0;
+}
+
+.resume-title {
+  margin: 0;
+  font-size: var(--font-m);
+  line-height: var(--leading-m);
+}
+
+.result-icon[data-tone='error'] {
+  color: var(--danger);
+}
+
+/* Facts as a label and a value on one line each. */
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.facts > div {
+  display: contents;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
 }
 
 .period-box {
@@ -1127,6 +1221,18 @@ textarea {
   gap: 6px var(--space-3);
 }
 
+/* The name of a long capture breaks into lines of like length, its icon in the line with it. */
+#btn-start {
+  display: block;
+  text-wrap: balance;
+}
+
+#btn-start > :first-child {
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: -3px;
+}
+
 /* Format and Include in the file: 12 px on each side of the rule in the popup, 16 on the page. */
 .popup-main .save-choices {
   gap: var(--space-3);
@@ -1134,6 +1240,11 @@ textarea {
 
 .popup-main .save-choices > .choice-group:not(:last-child) {
   padding-bottom: var(--space-3);
+}
+
+/* Closed it is one line, as far from its rule as Details is from its own. */
+.popup-main .include-group {
+  margin-top: calc(-1 * var(--space-1));
 }
 
 #run-panel .stats {
@@ -1190,10 +1301,17 @@ textarea {
 }
 
 .result-link a,
+.result-link button.link,
 a.result-link {
   display: inline-flex;
   align-items: center;
   min-height: 32px;
+}
+
+/* A button that opens a page, beside a link that does: both look like links. */
+.result-link button.link {
+  padding-inline: 0;
+  text-decoration: underline;
 }
 
 .warnings {
@@ -1203,8 +1321,8 @@ a.result-link {
 }
 
 /*
- * The status bar at the bottom of the popup: whether it reaches the Teams tab and what the tab
- * shows, or during a run its phase, time and the messages seen. The dot's colour repeats the words.
+ * The status bar at the bottom of the popup: whether it reaches the Teams tab, and what the tab
+ * shows or whether a capture runs in it. The dot's colour repeats the words.
  */
 .status-bar {
   position: sticky;
@@ -1253,15 +1371,6 @@ a.result-link {
 .status-detail {
   color: var(--muted);
   font-weight: 400;
-  font-variant-numeric: tabular-nums;
-}
-
-.status-count {
-  flex: none;
-  padding: 2px var(--space-2);
-  border-radius: 10px;
-  background: var(--selected);
-  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1439,14 +1548,27 @@ td.num button.link {
 
 .settings-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: var(--space-4);
   align-items: start;
 }
 
-/* A checkbox takes the whole row: its words are a sentence. */
-.settings-grid > .check {
+/* A checkbox takes the whole row: its hint is a sentence or two. */
+.settings-grid > .check-field {
   grid-column: 1 / -1;
+}
+
+/* The advanced values, in groups under their headings. */
+.settings-fields {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.settings-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
 }
 
 .field {
@@ -1458,16 +1580,6 @@ td.num button.link {
   line-height: var(--leading-s);
 }
 
-.field.check {
-  flex-direction: row;
-  align-items: flex-start;
-}
-
-.field .hint {
-  font-size: var(--font-xs);
-  line-height: var(--leading-xs);
-  color: var(--muted);
-}
 
 .button-row .check {
   align-items: center;

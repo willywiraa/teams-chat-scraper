@@ -98,11 +98,13 @@
             <details class="disclosure divided advanced" id="settings-advanced">
               <summary id="advanced-title"><span class="disclosure-chevron" data-icon="chevron-right"></span>Advanced<span class="disclosure-hint" id="advanced-hint"></span></summary>
               <div class="disclosure-body">
-                <div id="settings-fields" class="settings-grid"></div>
-                <label class="field wide" for="selectorOverrides">
-                  <span>Selector overrides (JSON): replace individual entries of the built-in Teams selector profile</span>
-                  <textarea id="selectorOverrides" rows="8" spellcheck="false" placeholder='{ "messageItem": ["[data-tid=&quot;chat-pane-item&quot;]"] }'></textarea>
-                </label>
+                <p class="hint">The defaults suit most chats. Change these only when a capture misses messages or is too slow.</p>
+                <div id="settings-fields" class="settings-fields"></div>
+                <div class="field wide">
+                  <label for="selectorOverrides">Selector overrides (JSON)</label>
+                  <textarea id="selectorOverrides" rows="8" spellcheck="false" aria-describedby="selectorOverrides-hint" placeholder='{ "messageItem": ["[data-tid=&quot;chat-pane-item&quot;]"] }'></textarea>
+                  <p class="hint" id="selectorOverrides-hint">Replaces single entries of the built-in Teams selectors, for when a change in Teams keeps messages from being found.</p>
+                </div>
                 <div class="button-row">
                   <button type="button" id="btn-defaults">Reset to defaults</button>
                   <button type="button" id="btn-insert-selectors">Insert default selectors</button>

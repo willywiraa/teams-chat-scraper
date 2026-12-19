@@ -587,7 +587,7 @@ describe('a slow Teams at the top of the list', () => {
 });
 
 describe('a view that jumps to another part of the chat', () => {
-  const SPLIT = 'A gap in the message list could not be closed; archive coverage was split at this point.';
+  const SPLIT = 'Teams skipped some messages while scrolling, which leaves a gap in the archive. Capture the full history to fill it.';
 
   it('goes back for the messages it passed when the view jumps to an older message during a run', async () => {
     const { sim, repository, expected, conversationKey } = await setup({ count: 300, participants: PEOPLE, selfName: 'Me', seed: 41 }, { initialLoaded: 30, pageSize: 25 });
@@ -659,7 +659,10 @@ describe('a view that jumps to another part of the chat', () => {
     });
 
     expect(result).toMatchObject({ status: 'completed', stopReason: 'reached-top' });
-    expect(result.warnings.some((warning) => warning.startsWith('The run could not get back'))).toBe(true);
+    // One warning about the gap, not two.
+    expect(result.warnings.filter((warning) => /gap/.test(warning))).toEqual([
+      'A gap remains in the archive, as Teams did not show the messages again. Reload the Teams tab, then capture the full history.',
+    ]);
     const conversation = await repository.getConversation(conversationKey);
     expect(conversation!.coverage).toHaveLength(2);
     expect(coverageStatus(conversation!.coverage, conversation!.newestSortKey)).toBe('partial');

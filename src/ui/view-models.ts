@@ -4,11 +4,21 @@
  * totals and the message view. The screens draw these; the tests check them.
  */
 import { attachmentPrefix, replyTargetOf, senderLabel, timeLabel, webLink, type ReplyTarget, type TimeFormat } from '../export/render';
+import type { CaptureChoice, CapturePlan } from '../shared/capture';
 import { reactionsText } from '../shared/reactions';
-import { conversationLabel, type ConversationRecord, type ConversationType, type StoredMessage } from '../shared/types';
+import {
+  conversationLabel,
+  type ConversationRecord,
+  type ConversationType,
+  type SessionCounters,
+  type SessionRecord,
+  type SessionStatus,
+  type StopReason,
+  type StoredMessage,
+} from '../shared/types';
 import { titleHistoryOf } from '../storage/conversation-identity';
 import { coverageGaps, coverageStatus, normalizeCoverage, reachesBeginning } from '../storage/coverage';
-import { countOf, formatAgo, formatDate, formatDateTime, formatNumber } from './common';
+import { countOf, formatAgo, formatDate, formatDateTime, formatMoment, formatNumber } from './common';
 
 // ------------------------------------------------------------------ routes
 
@@ -59,6 +69,24 @@ export function routeHash(route: Route): string {
   return `#${route.section ?? 'conversations'}`;
 }
 
+// ------------------------------------------------------- what to capture
+
+/**
+ * The line under the popup's capture choices: what the chosen one captures, and for new messages
+ * when the chat was last updated. `plan` is null while no valid first day is chosen.
+ */
+export function captureLine(choice: CaptureChoice, record: ConversationRecord | null, plan: CapturePlan | null, rescan: boolean, nowMs: number = Date.now()): string {
+  const newest = record?.newestSortKey ?? null;
+  if (choice === 'update') {
+    if (record?.lastUpdate) return `Capture new messages since your last update (${formatAgo(record.lastUpdate.at, nowMs).replace(/ /g, '\u00a0')}).`;
+    return newest === null ? 'Capture new messages.' : `Capture messages newer than the last archived one (${formatDate(newest)}).`;
+  }
+  const passed = rescan ? ' Archived messages are checked again.' : ' Archived messages are passed quickly.';
+  if (choice === 'everything') return `Capture everything back to the beginning of the chat.${newest === null ? '' : passed}`;
+  if (!plan || plan.rangeStart === null) return 'Choose the first day to capture.';
+  return `Capture messages from ${formatMoment(plan.rangeStart)} to now.${newest !== null && newest >= plan.rangeStart ? passed : ''}`;
+}
+
 // ------------------------------------------------------------ run progress
 
 /**
@@ -74,6 +102,88 @@ export function reachShare(startedAt: string, captureFrom: number | null | undef
   const reached = oldestReached ? Date.parse(oldestReached) : Number.NaN;
   if (Number.isNaN(reached)) return 0;
   return Math.min(1, Math.max(0, (start - reached) / span));
+}
+
+// ------------------------------------------------------ how a run ended
+
+export interface RunOutcome {
+  /** "Capture complete", "Capture interrupted". */
+  title: string;
+  /** Why it ended, in one sentence; null when the title says it. */
+  reason: string | null;
+  /** What to do before going on; null when nothing is needed. */
+  next: string | null;
+}
+
+const RUN_REASONS: Record<Exclude<StopReason, 'error'>, { reason: string | null; next?: string }> = {
+  'visible-complete': { reason: 'Captured the messages on screen.' },
+  'reached-top': { reason: 'Reached the beginning of the chat.' },
+  'history-complete': { reason: 'Caught up with the archived messages.' },
+  'overlap-reached': { reason: 'Caught up with the archived messages.' },
+  'range-reached': { reason: 'Reached the start of the chosen period.' },
+  'user-stop': { reason: null },
+  'max-steps': { reason: 'It reached the maximum scroll steps set in Settings.' },
+  'max-duration': { reason: 'It reached the maximum run duration set in Settings.' },
+  'no-progress': { reason: 'Teams stopped showing further messages.', next: 'Reload the Teams tab before you continue.' },
+  'conversation-changed': { reason: 'Another chat was opened in the Teams tab.', next: 'Keep the chat open while a capture runs.' },
+  'container-lost': { reason: 'The message list was not found in the Teams tab.', next: 'Wait until the chat shows its messages before you continue.' },
+  interrupted: { reason: 'The Teams tab was closed or reloaded, or Edge was closed.' },
+};
+
+const withStop = (text: string): string => (/[.!?…]$/.test(text) ? text : `${text}.`);
+
+function outcomeTitle(status: SessionStatus, stopReason: StopReason | null): string {
+  if (status === 'completed') return 'Capture complete';
+  if (status === 'failed') return 'Capture failed';
+  if (status !== 'stopped' || stopReason === 'interrupted') return 'Capture interrupted';
+  return stopReason === 'user-stop' ? 'You stopped the capture' : 'Capture stopped early';
+}
+
+/** How a run ended, why, and what to do before going on. The numbers are said beside it. */
+export function runOutcome(status: SessionStatus, stopReason: StopReason | null, error: string | null = null): RunOutcome {
+  const title = outcomeTitle(status, stopReason);
+  if (stopReason === 'error') {
+    const reason = error ? withStop(error) : 'An error stopped it.';
+    // Some errors already say to reload the tab.
+    return { title, reason, next: /reload/i.test(reason) ? null : 'Reload the Teams tab before you continue.' };
+  }
+  const { reason, next = null } = RUN_REASONS[stopReason ?? 'interrupted'];
+  return { title, reason, next };
+}
+
+/** What a run saw: "2,670 messages (184 new), back to 24 Jul 2025". */
+export function capturedText(counters: Pick<SessionCounters, 'uniqueSeen' | 'inserted' | 'oldestSortKey'>): string {
+  if (counters.uniqueSeen === 0) return 'No messages yet';
+  const fresh = counters.inserted === counters.uniqueSeen ? '' : ` (${formatNumber(counters.inserted)} new)`;
+  return `${countOf(counters.uniqueSeen, 'message')}${fresh}${counters.oldestSortKey === null ? '' : `, back to ${formatDate(counters.oldestSortKey)}`}`;
+}
+
+/** "2 Jun 2025 to 19 Aug 2025", or "part of 2 Jun 2025" within one day. */
+function stretch(fromMs: number, toMs: number): string {
+  const from = formatDate(fromMs);
+  const to = formatDate(toMs);
+  return from === to ? `part of ${from}` : `${from} to ${to}`;
+}
+
+/**
+ * What the archive still lacks of the history an unfinished run was to capture, which resuming it
+ * goes for: its gaps, then what lies before the oldest message. Null when nothing is known to be
+ * missing.
+ */
+export function missingHistory(record: Pick<ConversationRecord, 'coverage' | 'oldestSortKey'>, session: Pick<SessionRecord, 'mode' | 'captureFrom'>): string | null {
+  const start = session.captureFrom ?? null;
+  const gaps = coverageGaps(record.coverage).filter((gap) => start === null || gap.before > start);
+  const parts: string[] = [];
+  const first = gaps[0];
+  const last = gaps[gaps.length - 1];
+  if (first && last) parts.push(gaps.length === 1 ? stretch(first.after, first.before) : `${gaps.length} gaps from ${stretch(first.after, last.before)}`);
+  const oldest = record.oldestSortKey;
+  if (session.mode === 'full' && oldest !== null && !reachesBeginning(record.coverage)) {
+    if (start === null) parts.push(`anything before ${formatDate(oldest)}`);
+    else if (oldest > start) parts.push(stretch(start, oldest));
+  }
+  const text = parts.join(', and ');
+  return text === '' ? null : text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 // ------------------------------------------------------- conversation list
@@ -193,22 +303,25 @@ export function archivedPeriod(record: Pick<ConversationRecord, 'oldestSortKey' 
 }
 
 /**
- * One line about a chat's archive: "1,234 messages · complete back to 3 Jan 2023 · updated 3 days ago".
- * Otherwise it gives the period and what is missing; a chat without messages is "Not archived yet".
+ * What a chat's archive holds: "1,234 messages · complete back to 3 Jan 2023". Otherwise it gives
+ * the period and what is missing (`missing: false` leaves that to Resume, which says it); a chat
+ * without messages is "Not archived yet".
  */
+export function archiveLine(record: ConversationRecord | null | undefined, { missing = true }: { missing?: boolean } = {}): string {
+  if (!record || record.messageCount === 0) return 'Not archived yet';
+  const count = countOf(record.messageCount, 'message');
+  if (record.oldestSortKey === null) return count;
+  const status = coverageStatus(record.coverage, record.newestSortKey);
+  if (status === 'complete') return `${count} · complete back to ${formatDate(record.oldestSortKey)}`;
+  if (!missing) return `${count} · ${archivedPeriod(record)}`;
+  return `${count} · ${archivedPeriod(record)}, ${status !== 'partial' ? 'history not checked' : reachesBeginning(record.coverage) ? gapText(record) : notBackText(record)}`;
+}
+
+/** That line with when the chat was last updated: "… · updated 3 days ago". */
 export function historyLine(record: ConversationRecord | null | undefined, nowMs: number = Date.now()): string {
   if (!record || record.messageCount === 0) return 'Not archived yet';
-  const parts = [`${formatNumber(record.messageCount)} ${record.messageCount === 1 ? 'message' : 'messages'}`];
-  const status = coverageStatus(record.coverage, record.newestSortKey);
-  if (record.oldestSortKey !== null) {
-    parts.push(
-      status === 'complete'
-        ? `complete back to ${formatDate(record.oldestSortKey)}`
-        : `${archivedPeriod(record)}, ${status !== 'partial' ? 'history not checked' : reachesBeginning(record.coverage) ? gapText(record) : notBackText(record)}`,
-    );
-  }
-  parts.push(record.lastUpdate ? `updated ${formatAgo(record.lastUpdate.at, nowMs)}` : `last run ${formatAgo(record.lastExtractedAt, nowMs)}`);
-  return parts.join(' · ');
+  const last = record.lastUpdate ? `updated ${formatAgo(record.lastUpdate.at, nowMs)}` : `last run ${formatAgo(record.lastExtractedAt, nowMs)}`;
+  return `${archiveLine(record)} · ${last}`;
 }
 
 // ------------------------------------------------------------ archive totals

@@ -1,7 +1,7 @@
 /**
- * Settings on the archive page: General (scrolling speed, pictures, capturing in the background,
- * pausing, your name, date order, run limits) and Advanced (collapsed: every scrolling and waiting value, re-reading by
- * default, selector overrides). The theme is in the page's header: it applies at once, while
+ * Settings on the archive page: General (scrolling speed, run limits, your name, date order,
+ * pictures, background capture, pausing) and Advanced (collapsed: every scrolling and waiting
+ * value in groups, rechecking by default, selector overrides). The theme is in the page's header: it applies at once, while
  * these wait for Save settings.
  *
  * The stored settings keep their keys; the speed preset is worked out from the stored values,
@@ -9,6 +9,7 @@
  */
 import { buildSelectorProfile, DEFAULT_SELECTOR_PROFILE, findInvalidSelectors } from '../../extractor/selectors';
 import {
+  BACKGROUND_CAPTURE_PERMISSION,
   DEFAULT_SETTINGS,
   normalizeSettings,
   SETTING_LIMITS,
@@ -27,28 +28,47 @@ type NumericSetting = keyof typeof SETTING_LIMITS;
 interface NumberField {
   key: NumericSetting;
   label: string;
+  /** What it does, where the label alone does not say it; the range follows it. */
+  hint?: string;
   step?: number;
 }
 
 const GENERAL_NUMBERS: NumberField[] = [
   { key: 'maxDurationMinutes', label: 'Maximum run duration (minutes)' },
-  { key: 'updateOverlapDays', label: 'Update: days before the last update to check again for edits and late replies' },
+  { key: 'updateOverlapDays', label: 'New messages: days to check again', hint: 'Before the last update, for edits and late replies.' },
 ];
 
-const ADVANCED_NUMBERS: NumberField[] = [
-  { key: 'scrollIntervalMs', label: 'Scroll interval while capturing (ms)' },
-  { key: 'seekIntervalMs', label: 'Scroll interval through archived parts (ms)' },
-  { key: 'scrollStepRatio', label: 'Scroll step (fraction of the visible height)', step: 0.05 },
-  { key: 'scrollAnimationMs', label: 'Smooth scrolling: animation per step (ms, 0 = off)' },
-  { key: 'settleQuietMs', label: 'Render quiet period (ms)' },
-  { key: 'settleTimeoutMs', label: 'Maximum render wait per step (ms)' },
-  { key: 'topLoadTimeoutMs', label: 'Wait for older history at the top (ms)' },
-  { key: 'maxNoProgressPasses', label: 'Attempts at the top before finishing' },
-  { key: 'maxStallPasses', label: 'Steps without new messages before stopping' },
-  { key: 'maxSteps', label: 'Maximum scroll steps per run' },
-  { key: 'incrementalOverlap', label: 'Update: archived messages to see again before stopping (at least)' },
-  { key: 'maxImageMB', label: 'Largest image to save (MB)' },
+/** The advanced values by what they change, in the order a run meets them. */
+const ADVANCED_GROUPS: Array<{ title: string; fields: NumberField[] }> = [
+  {
+    title: 'Scrolling',
+    fields: [
+      { key: 'scrollIntervalMs', label: 'Scroll interval while capturing (ms)' },
+      { key: 'seekIntervalMs', label: 'Scroll interval through archived parts (ms)' },
+      { key: 'scrollStepRatio', label: 'Scroll step', hint: 'A fraction of the visible height.', step: 0.05 },
+      { key: 'scrollAnimationMs', label: 'Smooth scrolling per step (ms)', hint: '0 turns it off.' },
+    ],
+  },
+  {
+    title: 'Waiting for Teams',
+    fields: [
+      { key: 'settleQuietMs', label: 'Render quiet period (ms)' },
+      { key: 'settleTimeoutMs', label: 'Maximum render wait per step (ms)' },
+      { key: 'topLoadTimeoutMs', label: 'Wait for older history at the top (ms)' },
+    ],
+  },
+  {
+    title: 'When a capture ends',
+    fields: [
+      { key: 'maxNoProgressPasses', label: 'Attempts at the top before finishing' },
+      { key: 'maxStallPasses', label: 'Steps without new messages before stopping' },
+      { key: 'maxSteps', label: 'Maximum scroll steps per run' },
+      { key: 'incrementalOverlap', label: 'New messages: archived messages to see again', hint: 'At least this many before it stops.' },
+    ],
+  },
+  { title: 'Reading', fields: [{ key: 'maxImageMB', label: 'Largest image to save (MB)', hint: 'Larger ones keep only their name and link.' }] },
 ];
+const ADVANCED_NUMBERS = ADVANCED_GROUPS.flatMap(({ fields }) => fields);
 
 const NUMBER_FIELDS = [...GENERAL_NUMBERS, ...ADVANCED_NUMBERS];
 
@@ -59,19 +79,28 @@ const SPEED_LABELS: Record<ScrollSpeed | 'custom', string> = {
   custom: 'Custom (set under Advanced)',
 };
 
-function numberField({ key, label, step }: NumberField): HTMLLabelElement {
-  const [min, max] = SETTING_LIMITS[key];
-  return el(
-    'label',
-    { className: 'field', for: key },
-    el('span', {}, label),
-    el('input', { type: 'number', id: key, name: key, min: String(min), max: String(max), step: String(step ?? 1), inputmode: 'decimal' }),
-    el('span', { className: 'hint' }, `${formatNumber(min)} to ${formatNumber(max)}`),
-  );
+/** A labelled control with its hints under it, which screen readers read after its name. */
+function field(id: string, label: string, control: HTMLElement, ...hints: Array<string | undefined>): HTMLElement {
+  const text = hints.filter(Boolean).join(' ');
+  if (text) control.setAttribute('aria-describedby', `${id}-hint`);
+  return el('div', { className: 'field' }, el('label', { for: id }, label), control, text ? el('p', { className: 'hint', id: `${id}-hint` }, text) : null);
 }
 
-function checkField(id: string, label: string): HTMLLabelElement {
-  return el('label', { className: 'check field', for: id }, el('input', { type: 'checkbox', id }), el('span', {}, label));
+function numberField({ key, label, hint, step }: NumberField): HTMLElement {
+  const [min, max] = SETTING_LIMITS[key];
+  const input = el('input', { type: 'number', id: key, name: key, min: String(min), max: String(max), step: String(step ?? 1), inputmode: 'decimal' });
+  return field(key, label, input, hint, `${formatNumber(min)} to ${formatNumber(max)}${hint ? '.' : ''}`);
+}
+
+/** A checkbox, with what it does in lines of their own under its name. */
+function checkField(id: string, label: string, ...hints: string[]): HTMLElement {
+  const ids = hints.map((_, i) => `${id}-hint-${i + 1}`);
+  return el(
+    'div',
+    { className: 'check-field' },
+    el('label', { className: 'check', for: id }, el('input', { type: 'checkbox', id, 'aria-describedby': ids.join(' ') }), el('span', {}, label)),
+    ...hints.map((hint, i) => el('p', { className: 'hint', id: ids[i] }, hint)),
+  );
 }
 
 /** What the bar beside **Save settings** says until something is saved or reset. */
@@ -87,18 +116,12 @@ function settingsMessage(text: string, kind: 'notice' | 'error' | 'success' = 'n
 
 export function buildSettings(): void {
   byId('settings-general-fields').replaceChildren(
-    el(
-      'label',
-      { className: 'field', for: 'scroll-speed' },
-      el('span', {}, 'Scrolling speed'),
-      el('select', { id: 'scroll-speed' }, ...(Object.keys(SPEED_LABELS) as Array<ScrollSpeed | 'custom'>).map((speed) => el('option', { value: speed }, SPEED_LABELS[speed]))),
-    ),
+    field('scroll-speed', 'Scrolling speed', el('select', { id: 'scroll-speed' }, ...(Object.keys(SPEED_LABELS) as Array<ScrollSpeed | 'custom'>).map((speed) => el('option', { value: speed }, SPEED_LABELS[speed])))),
     ...GENERAL_NUMBERS.map(numberField),
-    el('label', { className: 'field', for: 'selfDisplayName' }, el('span', {}, 'Your display name (sender of your own messages)'), el('input', { type: 'text', id: 'selfDisplayName', maxlength: '200' })),
-    el(
-      'label',
-      { className: 'field', for: 'dateOrder' },
-      el('span', {}, 'Date order used by Teams (fallback only)'),
+    field('selfDisplayName', 'Your display name', el('input', { type: 'text', id: 'selfDisplayName', maxlength: '200' }), 'Used as the sender of your own messages, which Teams shows without a name.'),
+    field(
+      'dateOrder',
+      'Date order in Teams',
       el(
         'select',
         { id: 'dateOrder' },
@@ -107,22 +130,29 @@ export function buildSettings(): void {
         el('option', { value: 'DMY' }, 'Day/Month/Year'),
         el('option', { value: 'YMD' }, 'Year/Month/Day'),
       ),
+      'Used only for a message without an exact time.',
     ),
-    checkField('saveImages', 'Keep the pictures shown in messages while capturing (the copy Teams already displays). Without them, no saved file can include pictures.'),
+    checkField('saveImages', 'Keep the pictures shown in messages', 'Saves the copy Teams displays. Without them, no saved file can include pictures.'),
     checkField(
       'captureInBackground',
-      'Keep capturing while you use other tabs. Edge asks you to allow this first. It then keeps drawing the Teams tab while it is hidden or Edge is minimised, as Teams loads no messages otherwise; the picture of the tab is not read, saved or sent. Keep the Teams tab itself open.',
+      'Background capture',
+      'Keeps a capture going while another tab is in front or Edge is minimised. Start the capture from the toolbar button on the Teams tab. Closing or reloading that tab, or closing Edge, interrupts it; you can resume it later.',
+      'Edge asks for permission first. Its question mentions all websites, but the extension still reads only Teams. It captures the Teams tab so that Teams keeps loading messages; the picture is not read, saved or sent.',
     ),
-    checkField('pauseWhenHidden', 'Pause while the Teams tab is hidden and not kept drawn (recommended: Teams loads no messages then)'),
+    checkField('pauseWhenHidden', 'Pause while the Teams tab is hidden', 'Recommended: Teams loads no messages in a hidden tab, so a capture could end too early. A background capture does not pause.'),
   );
-  byId('captureInBackground').addEventListener('change', (event) => {
+    byId('captureInBackground').addEventListener('change', (event) => {
     const box = event.target as HTMLInputElement;
     if (box.checked) void askForBackground(box);
   });
   byId('settings-fields').replaceChildren(
-    ...ADVANCED_NUMBERS.map(numberField),
-    checkField('rescanByDefault', 'Re-read archived parts at normal speed by default (the popup’s option under Options)'),
+    ...ADVANCED_GROUPS.map(({ title, fields }) =>
+      el('fieldset', { className: 'settings-group' }, el('legend', { className: 'group-label' }, title), el('div', { className: 'settings-grid' }, ...fields.map(numberField))),
+    ),
   );
+  byId('settings-fields')
+    .querySelector('.settings-group:last-child .settings-grid')
+    ?.append(checkField('rescanByDefault', 'Recheck archived messages by default', 'Ticks this option in the popup.'));
   // How many settings Advanced holds while it is closed: the numbers, the checkbox and the selector overrides.
   byId('advanced-hint').textContent = `${ADVANCED_NUMBERS.length + 2} settings`;
 
@@ -148,19 +178,16 @@ export function buildSettings(): void {
   });
 }
 
-/** What a capture in the background needs; asked for only when it is turned on. */
-const BACKGROUND_PERMISSION: chrome.permissions.Permissions = { permissions: ['tabCapture'] };
-
 /** Must be called straight from the click: Edge asks only then. */
 async function askForBackground(box: HTMLInputElement): Promise<void> {
   try {
-    if (await chrome.permissions.request(BACKGROUND_PERMISSION)) {
-      settingsMessage('Allowed. Click "Save settings" to turn it on, then start captures from the toolbar button on the Teams tab.');
+    if (await chrome.permissions.request(BACKGROUND_CAPTURE_PERMISSION)) {
+      settingsMessage('Edge gave permission. Click "Save settings" to turn on background capture.');
       return;
     }
-    settingsMessage('Not turned on: Edge was not allowed to keep the Teams tab drawn. Captures still pause while you use other tabs.');
+    settingsMessage('Background capture stays off, as Edge was not given permission.');
   } catch (error) {
-    settingsMessage(`Could not ask Edge: ${errorText(error)}`, 'error');
+    settingsMessage(`Background capture stays off. Edge could not be asked for permission: ${errorText(error)}`, 'error');
   }
   box.checked = false;
 }
@@ -223,7 +250,7 @@ async function saveSettings(): Promise<void> {
   }
   await chrome.storage.local.set({ [SETTINGS_STORAGE_KEY]: settingsForStorage(settings) });
   // Turned off, the permission goes too.
-  if (!settings.captureInBackground) await chrome.permissions.remove(BACKGROUND_PERMISSION).catch(() => false);
+  if (!settings.captureInBackground) await chrome.permissions.remove(BACKGROUND_CAPTURE_PERMISSION).catch(() => false);
   fillSettings(settings);
   settingsMessage(
     `Saved. New settings apply to the next run.${adjusted.length > 0 ? ` Adjusted to the allowed range: ${adjusted.join('; ')}.` : ''}`,
@@ -240,7 +267,7 @@ export async function showSettings(openAdvanced: boolean): Promise<void> {
   if (!filled) {
     const settings = await loadSettings();
     // Taken back on Edge's own extensions page: the box shows that it is off.
-    if (settings.captureInBackground) settings.captureInBackground = await chrome.permissions.contains(BACKGROUND_PERMISSION);
+    if (settings.captureInBackground) settings.captureInBackground = await chrome.permissions.contains(BACKGROUND_CAPTURE_PERMISSION);
     fillSettings(settings);
     filled = true;
   }

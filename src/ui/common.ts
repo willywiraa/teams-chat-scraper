@@ -1,5 +1,5 @@
 /** Small helpers shared by the popup / side panel and the archive page. */
-import type { ConversationType, ScrapeMode, SessionStatus, StopReason } from '../shared/types';
+import type { ConversationType, ScrapeMode } from '../shared/types';
 
 export function byId<T extends HTMLElement = HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -7,8 +7,10 @@ export function byId<T extends HTMLElement = HTMLElement>(id: string): T {
   return element as T;
 }
 
+/** Sets the text only when it differs: a live region is not announced again for the same words. */
 export function setText(id: string, text: string): void {
-  byId(id).textContent = text;
+  const element = byId(id);
+  if (element.textContent !== text) element.textContent = text;
 }
 
 export function setHidden(id: string, hidden: boolean): void {
@@ -79,22 +81,6 @@ export function formatDuration(ms: number): string {
   return `${seconds}s`;
 }
 
-export const STOP_REASON_LABELS: Record<StopReason, string> = {
-  'visible-complete': 'Captured the messages on screen',
-  'reached-top': 'Reached the beginning of the conversation',
-  'history-complete': 'Caught up with the archived history',
-  'overlap-reached': 'Caught up with previously archived messages',
-  'range-reached': 'Reached the start of the chosen period',
-  'user-stop': 'Stopped by you',
-  'max-steps': 'Stopped at the scroll-step limit',
-  'max-duration': 'Stopped at the time limit',
-  'no-progress': 'Stopped because no new messages appeared',
-  'conversation-changed': 'Stopped because a different chat was opened',
-  'container-lost': 'Stopped because the message list was not found',
-  error: 'Failed with an error',
-  interrupted: 'Interrupted (tab closed, reloaded or browser closed)',
-};
-
 export const MODE_LABELS: Record<ScrapeMode, string> = {
   visible: 'On screen',
   incremental: 'Update',
@@ -105,20 +91,6 @@ export const MODE_LABELS: Record<ScrapeMode, string> = {
 export function captureLabel(mode: ScrapeMode, captureFrom: number | null | undefined): string {
   if (mode === 'full' && typeof captureFrom === 'number') return `Since ${formatDate(captureFrom)}`;
   return MODE_LABELS[mode];
-}
-
-/** A run as the subject of a sentence: "The update", "The capture since 3 Nov 2026", "The full-history run". */
-export function runSubject(mode: ScrapeMode, captureFrom: number | null | undefined): string {
-  if (mode === 'incremental') return 'The update';
-  if (mode === 'visible') return 'The capture of the messages on screen';
-  return typeof captureFrom === 'number' ? `The capture since ${formatMoment(captureFrom)}` : 'The full-history run';
-}
-
-/** "Stopped by you", or "Completed: Reached the beginning of the conversation". */
-export function outcomeText(status: SessionStatus, stopReason: StopReason): string {
-  const statusLabel = STATUS_LABELS[status];
-  const reason = STOP_REASON_LABELS[stopReason];
-  return reason.toLowerCase().startsWith(statusLabel.toLowerCase()) ? reason : `${statusLabel}: ${reason}`;
 }
 
 /** "just now", "5 minutes ago", "3 days ago"; older than 30 days: the date. */
@@ -134,15 +106,6 @@ export function formatAgo(value: string | number | null | undefined, nowMs: numb
   if (seconds < 30 * 86_400) return format.format(-Math.floor(seconds / 86_400), 'day');
   return formatDate(time);
 }
-
-export const STATUS_LABELS: Record<SessionStatus, string> = {
-  running: 'Running',
-  paused: 'Paused',
-  completed: 'Completed',
-  stopped: 'Stopped',
-  interrupted: 'Interrupted',
-  failed: 'Failed',
-};
 
 export const TYPE_LABELS: Record<ConversationType, string> = {
   'one-on-one': '1:1 chat',

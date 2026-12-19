@@ -88,19 +88,19 @@ const SCENES = [
       if (!popup.storeHeld) {
         popup.storeHeld = true;
         ${HOLD_STILL.replace('chrome', 'popup.chrome')};
-        popup.storeText = Object.fromEntries(['run-elapsed', 'status-text', 'status-detail', 'run-detail', 'status-count'].map((id) => [id, d.getElementById(id)?.textContent ?? '']));
+        popup.storeElapsed = d.getElementById('run-elapsed').textContent;
         popup.storeStart = t;
       }
       const seconds = Math.round(390 * ease.inOut(span(t, popup.storeStart + 0.2, 7.1)));
       const time = seconds >= 60 ? Math.floor(seconds / 60) + 'm ' + String(seconds % 60).padStart(2, '0') + 's' : seconds + 's';
       const seen = Math.round((seconds / 60) * 66);
       const n = (value) => value.toLocaleString('en-GB');
-      const duration = /\\d+h \\d{2}m|\\d+m \\d{2}s|\\d+s/;
-      for (const id of ['run-elapsed', 'status-text', 'status-detail']) if (d.getElementById(id)) d.getElementById(id).textContent = popup.storeText[id].replace(duration, time);
+      d.getElementById('run-elapsed').textContent = popup.storeElapsed.replace(/\\d+h \\d{2}m|\\d+m \\d{2}s|\\d+s/, time);
       d.getElementById('run-seen').textContent = n(seen);
       d.getElementById('run-new').textContent = n(seen);
-      d.getElementById('status-count').textContent = popup.storeText['status-count'].replace(/[\\d,]+/, n(seen));
-      d.getElementById('run-detail').textContent = n(Math.round(seen / 5.4)) + ' scroll steps · ' + (seconds > 200 ? 1 : 0) + ' gap checks · ' + n(Math.round(seen * 0.147)) + ' images saved';
+      const images = Math.round(seen * 0.147);
+      d.getElementById('run-images').hidden = images === 0;
+      d.getElementById('run-images').textContent = n(images) + (images === 1 ? ' image saved' : ' images saved');
       // 1,186 messages reach back to 3 Feb 2026, as in the screenshot: about a quarter of a day each.
       const reached = new Date(Date.UTC(2026, 11, 12, 9, 40) - seen * 0.263 * 86400000);
       d.getElementById('run-reach').textContent = 'Reached back to ' + new popup.Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }).format(reached);
@@ -185,11 +185,11 @@ const SCENES = [
       if (!popup.storeHeld) {
         popup.storeHeld = true;
         ${HOLD_STILL.replace('chrome', 'popup.chrome')};
-        popup.storeText = Object.fromEntries(['run-elapsed', 'status-text', 'status-detail'].map((id) => [id, d.getElementById(id)?.textContent ?? '']));
+        popup.storeElapsed = d.getElementById('run-elapsed').textContent;
         popup.storeStart = t;
       }
       const time = Math.round(2 + t - popup.storeStart) + 's';
-      for (const id of ['run-elapsed', 'status-text', 'status-detail']) if (d.getElementById(id)) d.getElementById(id).textContent = popup.storeText[id].replace(/\\d+h \\d{2}m|\\d+m \\d{2}s|\\d+s/, time);
+      d.getElementById('run-elapsed').textContent = popup.storeElapsed.replace(/\\d+h \\d{2}m|\\d+m \\d{2}s|\\d+s/, time);
     }`,
   },
   {

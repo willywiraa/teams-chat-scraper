@@ -48,6 +48,22 @@ export function formatLine(choices: SaveChoices): string {
   }
 }
 
+/**
+ * What the file includes besides the messages, for the closed list: "Everything", "All except
+ * reactions", "Pictures, reply context", "Messages only". What the format fixes counts as included.
+ */
+export function includeSummary(choices: SaveChoices): string {
+  const content = { ...choices.content, ...fixedContent(choices.format) };
+  const names = (ticked: boolean) => CONTENT_FIELDS.filter(({ key }) => content[key] === ticked).map(({ label }) => label.toLowerCase());
+  const on = names(true);
+  const off = names(false);
+  if (off.length === 0) return 'Everything';
+  if (on.length === 0) return 'Messages only';
+  if (off.length <= 2) return `All except ${off.join(' and ')}`;
+  const list = on.join(', ');
+  return list.charAt(0).toUpperCase() + list.slice(1);
+}
+
 /** The file, after "save": "a PDF", "the text and pictures (ZIP)". */
 export function fileNoun(choices: SaveChoices): string {
   switch (choices.format) {
@@ -77,7 +93,8 @@ export function rememberSaveChoices(choices: SaveChoices): void {
 
 /**
  * The format row (segments, the line under it) and the Include checklist, drawn into `root`. A
- * choice the format fixes stays ticked and disabled, with the note that says why.
+ * choice the format fixes stays ticked and disabled, with the note that says why. With
+ * `collapsible` the checklist opens from a line that sums it up.
  */
 export class SaveForm {
   private choices: SaveChoices = normalizeSaveChoices(DEFAULT_SAVE_CHOICES);
@@ -86,7 +103,28 @@ export class SaveForm {
   constructor(
     private readonly root: HTMLElement,
     private readonly onChange: (choices: SaveChoices) => void = () => undefined,
+    { collapsible = false }: { collapsible?: boolean } = {},
   ) {
+    const includeList = [
+      el(
+        'div',
+        { className: 'include-list' },
+        ...CONTENT_FIELDS.map(({ key, label, icon: name }) =>
+          el(
+            'label',
+            { className: 'check', for: `save-include-${key}` },
+            el('input', { type: 'checkbox', id: `save-include-${key}`, name: 'save-include', value: key }),
+            el('span', { className: 'icon-holder check-icon' }, icon(name)),
+            el('span', {}, label),
+          ),
+        ),
+      ),
+      el(
+        'p',
+        { className: 'muted small save-line', 'data-part': 'note', hidden: true },
+        'JSON and the ZIP package always include file attachments and reply context: they are part of each record.',
+      ),
+    ];
     root.replaceChildren(
       el(
         'fieldset',
@@ -107,29 +145,20 @@ export class SaveForm {
         ),
         el('p', { className: 'small save-line', 'data-part': 'line' }),
       ),
-      el(
-        'fieldset',
-        { className: 'choice-group' },
-        el('legend', { className: 'group-label' }, 'Include in the file'),
-        el(
-          'div',
-          { className: 'include-list' },
-          ...CONTENT_FIELDS.map(({ key, label, icon: name }) =>
+      collapsible
+        ? el(
+            'details',
+            { className: 'disclosure include-group', 'data-part': 'include' },
             el(
-              'label',
-              { className: 'check', for: `save-include-${key}` },
-              el('input', { type: 'checkbox', id: `save-include-${key}`, name: 'save-include', value: key }),
-              el('span', { className: 'icon-holder check-icon' }, icon(name)),
-              el('span', {}, label),
+              'summary',
+              {},
+              el('span', { className: 'disclosure-chevron' }, icon('chevron-right')),
+              el('span', {}, 'Include in the file'),
+              el('span', { className: 'disclosure-hint', 'data-part': 'summary' }),
             ),
-          ),
-        ),
-        el(
-          'p',
-          { className: 'muted small save-line', 'data-part': 'note', hidden: true },
-          'JSON and the ZIP package always include file attachments and reply context: they are part of each record.',
-        ),
-      ),
+            el('div', { className: 'disclosure-body', role: 'group', 'aria-label': 'Include in the file' }, ...includeList),
+          )
+        : el('fieldset', { className: 'choice-group' }, el('legend', { className: 'group-label' }, 'Include in the file'), ...includeList),
     );
     // A click on a box fires "input" before "change". The form reads it on "input": the page
     // around it may redraw on that event, and a redraw before the read would undo the click.
@@ -186,5 +215,7 @@ export class SaveForm {
     }
     (this.root.querySelector('[data-part="line"]') as HTMLElement).textContent = formatLine(this.choices);
     (this.root.querySelector('[data-part="note"]') as HTMLElement).hidden = Object.keys(fixed).length === 0;
+    const summary = this.root.querySelector('[data-part="summary"]');
+    if (summary) summary.textContent = includeSummary(this.choices);
   }
 }

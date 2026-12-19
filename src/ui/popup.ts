@@ -7,6 +7,7 @@ import { saveTargetHash, type SaveChoices, type TimeRange } from '../export/opti
 import { capturePlan, updateAnchor, type CaptureChoice } from '../shared/capture';
 import {
   HELD_TABS_KEY,
+  SESSION_END_PROBLEM,
   STALE_SESSION_MS,
   TEAMS_URL_PATTERN,
   type ContentCommand,
@@ -14,10 +15,10 @@ import {
   type FinishedSessionInfo,
   type Response,
 } from '../shared/protocol';
-import { DEFAULT_SETTINGS, normalizeSettings, SETTINGS_STORAGE_KEY, type ScrapeSettings } from '../shared/settings';
+import { BACKGROUND_CAPTURE_PERMISSION, DEFAULT_SETTINGS, normalizeSettings, SETTINGS_STORAGE_KEY, type ScrapeSettings } from '../shared/settings';
 import { conversationLabel, type ConversationRecord, type ScrapeMode, type SessionCounters, type SessionRecord } from '../shared/types';
 import type { ConversationResolution } from '../storage/conversation-identity';
-import { coverageGaps, coverageStatus } from '../storage/coverage';
+import { coverageStatus } from '../storage/coverage';
 import { ArchiveRepository } from '../storage/repository';
 import {
   byId,
@@ -31,24 +32,23 @@ import {
   formatDuration,
   formatMoment,
   formatNumber,
-  outcomeText,
-  runSubject,
   setHidden,
   setText,
-  STOP_REASON_LABELS,
   TYPE_LABELS,
 } from './common';
 import { icon, placeIcons, type IconName } from './icons';
 import { LAST_SAVE_KEY, parseLastSave, readLastSave, type LastSave } from './last-save';
 import { fileNoun, loadSaveChoices, SaveForm } from './save-form';
 import { wireThemeButton } from './theme-button';
-import { historyLine, reachShare, routeHash, type Route } from './view-models';
+import { archiveLine, capturedText, captureLine, missingHistory, reachShare, routeHash, runOutcome, type Route } from './view-models';
 
 /** The capture choices of the popup: new messages, a period, or the full history. */
 type PopupChoice = CaptureChoice;
 
 /** Whether a capture also saves a file (the **Save a file** checkbox), remembered. */
 const SAVE_AFTER_KEY = 'saveAfterCapture.v1';
+/** Whether **Include in the file** was left open, for those who change it often. */
+const INCLUDE_OPEN_KEY = 'includeOpen.v1';
 
 const isPanel = document.body.dataset.mode === 'panel';
 let tab: chrome.tabs.Tab | null = null;
@@ -62,13 +62,15 @@ let busy = false;
 let settings: ScrapeSettings = { ...DEFAULT_SETTINGS };
 /** The Teams tabs kept drawn while another tab is in front (background/held-tabs.ts). */
 let heldTabs: number[] = [];
-/** The re-read option is preset from the settings once; after that it is the user's choice. */
+/** **Recheck archived messages** is preset from the settings once; after that it is the user's choice. */
 let rescanPreset = false;
 /** Set by **Start another capture instead**: the capture choices replace Resume for this chat. */
 let otherCapture = false;
 let saveForm: SaveForm | null = null;
 /** What the save page did for the last capture that saved a file. */
 let lastSave: LastSave | null = null;
+/** Why the last start failed, and for which chat: shown until another start, run or chat. */
+let startProblem: { text: string; conversationKey: string | null } | null = null;
 /** What the capture controls were last drawn for; the choice is preset once per chat. */
 const captureState: { record: ConversationRecord | null; conversationKey: string | null; idle: boolean; presetFor: string | null } = {
   record: null,
@@ -84,6 +86,8 @@ async function loadSettings(): Promise<void> {
   } catch {
     settings = { ...DEFAULT_SETTINGS };
   }
+  // The permission can be taken back on Edge's own extensions page: background capture is off then.
+  if (settings.captureInBackground) settings.captureInBackground = await chrome.permissions.contains(BACKGROUND_CAPTURE_PERMISSION).catch(() => true);
 }
 
 async function loadHeldTabs(): Promise<void> {
@@ -126,25 +130,64 @@ function stopPolling(): void {
   pollTimer = null;
 }
 
+function startPolling(everyMs: number): void {
+  stopPolling();
+  pollTimer = setInterval(() => void refresh(), everyMs);
+}
+
+function onTeamsTab(): boolean {
+  return Boolean(tab?.id) && TEAMS_URL_PATTERN.test(tab?.url ?? '');
+}
+
+/**
+ * What to say on a tab that isn't Teams: how to begin or, while a capture is under way in a Teams
+ * tab, what becomes of it there.
+ */
+async function elsewhereText(): Promise<string> {
+  try {
+    await loadHeldTabs();
+    const capturing = await (await repository()).capturingTabs(Date.now(), STALE_SESSION_MS);
+    if (capturing.some((id) => heldTabs.includes(id))) {
+      return 'A background capture is under way in your Teams tab. Keep that tab open until it ends. Go to it to see the progress, pause or stop.';
+    }
+    if (capturing.length > 0) {
+      return settings.pauseWhenHidden
+        ? 'A capture is under way in your Teams tab. It pauses while that tab is hidden, and continues when you go back to it.'
+        : 'A capture is under way in your Teams tab. Go back to that tab: Teams loads no messages while it is hidden.';
+    }
+  } catch {
+    // An archive that cannot be read has no capture to speak of.
+  }
+  return 'Open the chat you want to archive in Teams Web (teams.microsoft.com or teams.cloud.microsoft).';
+}
+
+async function showElsewhere(): Promise<void> {
+  const text = await elsewhereText();
+  // The side panel may have moved on to a Teams tab in the meantime.
+  if (!onTeamsTab()) showView('message', text);
+}
+
 async function init(): Promise<void> {
   stopPolling();
   const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
   tab = active ?? null;
-  if (!tab?.id || !TEAMS_URL_PATTERN.test(tab.url ?? '')) {
-    showView('message', 'Open Microsoft Teams in this tab (teams.microsoft.com or teams.cloud.microsoft), sign in as usual, and open the chat you want to archive.');
+  await loadSettings();
+  if (!onTeamsTab()) {
+    await showElsewhere();
+    startPolling(3000);
     return;
   }
-  await loadSettings();
   if (!rescanPreset) {
     byId<HTMLInputElement>('opt-rescan').checked = settings.rescanByDefault;
     rescanPreset = true;
     await loadSaveState();
   }
   await refresh();
-  pollTimer = setInterval(() => void refresh(), 1000);
+  startPolling(1000);
 }
 
 async function refresh(): Promise<void> {
+  if (!onTeamsTab()) return showElsewhere();
   if (refreshing) return;
   refreshing = true;
   try {
@@ -153,7 +196,7 @@ async function refresh(): Promise<void> {
       status = await sendToTab<ContentStatus>({ type: 'content/status' });
     } catch (error) {
       if (isMissingReceiver(error)) showView('connect');
-      else showView('message', `Cannot reach the Teams page: ${errorText(error)}`);
+      else showView('message', `The Teams tab did not answer. Reload it, then open this again. (${errorText(error)})`);
       return;
     }
     if (status.state !== 'idle') await loadHeldTabs();
@@ -170,11 +213,12 @@ function renderStatus(status: ContentStatus): void {
   setText('conv-title', conversation?.title ?? 'No chat detected');
   setText('conv-type', conversation ? TYPE_LABELS[conversation.type] : '');
   setHidden('conv-type', !conversation);
-  setText('conv-meta', conversation ? '' : status.conversationError ?? 'Open a 1:1 or group chat in Teams.');
-  setHidden('conv-meta', Boolean(conversation));
+  const problem = conversation ? null : status.conversationError;
+  setText('conv-meta', problem ?? '');
+  setHidden('conv-meta', !problem);
   // Without a chat id, the messages on screen tell renamed chats and chats with the same title apart.
   const warning = conversation && !conversation.threadId && status.state === 'idle' && status.evidence && status.evidence.messages.length === 0
-    ? 'Teams shows no chat id and no message ids here, so this chat is recognised by its title only. Scroll to some messages first.'
+    ? 'Teams shows no id for this chat yet, so it is recognised by its title only. Scroll to some messages first.'
     : '';
   setText('conv-warning', warning);
   setHidden('conv-warning', !warning);
@@ -184,6 +228,12 @@ function renderStatus(status: ContentStatus): void {
   const result = status.lastResult?.counters;
   const runFoundNothing = result !== undefined && result.uniqueSeen + result.inserted + result.updated + result.unchanged === 0;
   const foundNothing = !conversation || (idle && (status.visibleMessages === 0 || runFoundNothing));
+  setText(
+    'nothing-hint',
+    conversation
+      ? 'No messages were found in this chat. Wait until they are shown; if nothing changes, reload the Teams tab.'
+      : 'Open a chat and wait until its messages are shown. If it is still not found, reload the Teams tab.',
+  );
   setHidden('nothing-hint', !foundNothing);
   byId<HTMLButtonElement>('btn-resume-session').disabled = !idle || !conversation || busy;
 
@@ -191,44 +241,24 @@ function renderStatus(status: ContentStatus): void {
   setHidden('actions', !idle);
   setHidden('run-panel', idle);
   if (!idle) renderProgress(status);
-  setHidden('result-panel', !idle || !status.lastResult);
-  if (idle && status.lastResult) renderResult(status.lastResult);
   renderStatusBar(status);
 }
 
 /**
- * The line at the bottom: that the popup reaches the Teams tab and what the tab shows, or during a
- * run its phase, time and the messages seen so far. The run panel says the same in full.
+ * The line at the bottom: that the popup reaches the Teams tab, and what the tab shows. The phase,
+ * time and counts of a run are in its panel only.
  */
 function renderStatusBar(status: ContentStatus): void {
-  const bar = byId('status-bar');
-  const seen = status.progress?.counters.uniqueSeen ?? 0;
-  let tone = 'ready';
-  let text = 'Connected to Teams';
-  let detail = '';
-  let count: string | null = null;
-  if (status.state === 'idle') {
-    if (!status.conversation) tone = 'idle';
-    detail = !status.conversation ? 'no chat open' : status.visibleMessages === null ? '' : `${countOf(status.visibleMessages, 'message')} on screen`;
-  } else {
-    tone = status.state === 'paused' ? 'paused' : 'busy';
-    text = byId('run-phase').textContent ?? '';
-    detail = status.session ? formatDuration(Date.now() - Date.parse(status.session.startedAt)) : '';
-    count = `${formatNumber(seen)} seen`;
+  let tone = status.conversation ? 'ready' : 'idle';
+  let detail = !status.conversation ? 'no chat open' : status.visibleMessages === null ? '' : `${countOf(status.visibleMessages, 'message')} on screen`;
+  if (status.state !== 'idle') {
+    const paused = status.state === 'paused';
+    tone = paused ? 'paused' : 'busy';
+    detail = paused ? 'capture paused' : 'capture running';
   }
-  bar.dataset.tone = tone;
-  setText('status-text', text);
+  byId('status-bar').dataset.tone = tone;
+  setText('status-text', 'Connected to Teams');
   setText('status-detail', detail ? ` · ${detail}` : '');
-  setText('status-count', count ?? '');
-  setHidden('status-count', count === null);
-}
-
-/**
- * A full-history run starts at the newest message, as Teams loads older ones only from there: it
- * says how far back the archived part goes, so passing it does not look like starting over.
- */
-function passingPhase(mode: ScrapeMode | undefined): string {
-  return mode === 'full' && archivedFrom !== null ? `Passing archived messages, back to ${formatDate(archivedFrom)}…` : 'Passing archived messages…';
 }
 
 function renderProgress(status: ContentStatus): void {
@@ -237,10 +267,10 @@ function renderProgress(status: ContentStatus): void {
   let phase = 'Starting…';
   if (status.state === 'stopping') phase = 'Stopping…';
   else if (status.state === 'paused' || progress?.phase === 'paused') phase = 'Paused';
-  else if (progress?.phase === 'waiting-visible') phase = 'Waiting: Teams tab is hidden';
+  else if (progress?.phase === 'waiting-visible') phase = 'Paused while the Teams tab is hidden';
   else if (progress?.phase === 'running' && progress.fillingGap) phase = 'Scrolling back to messages it missed…';
   else if (progress?.phase === 'running' && progress.waitingForOlder) phase = 'Waiting for Teams to load older messages…';
-  else if (progress?.phase === 'running') phase = progress.inCoveredRange ? passingPhase(status.session?.mode) : 'Extracting…';
+  else if (progress?.phase === 'running') phase = progress.inCoveredRange ? 'Passing archived messages…' : 'Capturing…';
   setText('run-phase', phase);
   setText(
     'run-elapsed',
@@ -265,18 +295,21 @@ function renderProgress(status: ContentStatus): void {
   }
   let reach = '';
   if (typeof captureFrom === 'number') reach = oldest ? `Back to ${formatDateTime(oldest)}, going back to ${formatMoment(captureFrom)}` : `Going back to ${formatMoment(captureFrom)}`;
-  else if (oldest) reach = `Reached back to ${formatDateTime(oldest)}`;
+  else if (oldest) {
+    // The run starts at the newest message, as Teams loads older ones only from there: how far the
+    // archive goes shows that passing it is not starting over.
+    const passing = session?.mode === 'full' && progress?.inCoveredRange && archivedFrom !== null;
+    reach = `Reached back to ${formatDateTime(oldest)}${passing ? `, archived back to ${formatDate(archivedFrom)}` : ''}`;
+  }
   setText('run-reach', reach);
   setHidden('run-reach', reach === '');
-  const detail = [
-    counters ? `${formatNumber(counters.passes)} scroll steps` : '',
-    counters?.gapsDetected ? `${counters.gapsDetected} gap checks` : '',
-    counters?.imagesSaved ? `${countOf(counters.imagesSaved, 'image')} saved` : '',
-    counters?.imagesFailed ? `${countOf(counters.imagesFailed, 'image')} not saved` : '',
-  ].filter(Boolean);
-  setText('run-detail', detail.join(' · '));
+  const images = counters ? imageSummary(counters) : '';
+  setText('run-images', images);
+  setHidden('run-images', images === '');
+  const detail = [session ? `Started ${formatDateTime(session.startedAt)}` : '', countOf(counters?.passes ?? 0, 'scroll step'), countOf(counters?.gapsDetected ?? 0, 'gap check')];
+  setText('run-detail', dotted(detail));
   const save = status.session?.save ?? null;
-  setText('run-save', save ? `Saves ${fileNoun(save)} when the capture ends.` : '');
+  setText('run-save', save ? `Saves ${fileNoun(save)} at the end, unless you stop it.` : '');
   setHidden('run-save', !save);
   renderTabLine(status);
   const warnings = byId('run-warnings');
@@ -292,14 +325,17 @@ function renderProgress(status: ContentStatus): void {
 /** A run is given this long to have its tab held before the popup says that it is not. */
 const HOLD_GRACE_MS = 3000;
 
-/** Whether the run goes on while another tab is in front, and if not, what to do about it. */
+/**
+ * Background capture for this run: on, with what it needs; not active yet, with how to get it; or
+ * off, with what happens while the Teams tab is hidden.
+ */
 function renderTabLine(status: ContentStatus): void {
   const held = tab?.id !== undefined && heldTabs.includes(tab.id);
   const age = status.session ? Date.now() - Date.parse(status.session.startedAt) : 0;
   let text = '';
-  if (held) text = 'Keeps going while you use other tabs.';
-  else if (settings.captureInBackground) text = age > HOLD_GRACE_MS ? 'Pauses in other tabs for now. To keep it going, click the extension’s toolbar button on this tab and wait a few seconds.' : '';
-  else if (settings.pauseWhenHidden) text = 'Pauses while you use other tabs.';
+  if (held) text = 'Background capture is on: you can use other tabs or minimise Edge. Keep this tab open.';
+  else if (settings.captureInBackground) text = age > HOLD_GRACE_MS ? 'Background capture is not active yet. Click the extension’s toolbar button on this tab; it starts within 15 seconds.' : '';
+  else text = settings.pauseWhenHidden ? 'Pauses while this tab is hidden.' : 'Keep this tab in front: Teams loads no messages while it is hidden.';
   setText('run-tab-text', text);
   setHidden('run-tab', text === '');
   setHidden('btn-background', held || settings.captureInBackground);
@@ -307,17 +343,22 @@ function renderTabLine(status: ContentStatus): void {
 
 /** The run in progress, named as in the capture choice. */
 function runName(mode: ScrapeMode, captureFrom: number | null | undefined): string {
-  if (mode === 'incremental') return 'New messages since the last update';
+  if (mode === 'incremental') return 'New messages';
   if (mode === 'visible') return 'The messages on screen';
   return captureLabel(mode, captureFrom);
 }
 
-/** "· 3 images saved (1 not saved)", or nothing when the run met no images. */
+/** "5 new · 2 updated": lines break between the parts, not inside one. */
+function dotted(parts: string[]): string {
+  return parts.filter(Boolean).map((part) => part.replace(/ /g, '\u00a0')).join(' · ');
+}
+
+/** "3 images saved (1 not saved)", or '' when the run met no images. */
 function imageSummary(counters: SessionCounters): string {
   const saved = counters.imagesSaved ?? 0;
   const failed = counters.imagesFailed ?? 0;
   if (saved === 0 && failed === 0) return '';
-  return ` · ${formatNumber(saved)} images saved${failed > 0 ? ` (${formatNumber(failed)} not saved)` : ''}`;
+  return `${countOf(saved, 'image')} saved${failed > 0 ? ` (${formatNumber(failed)} not saved)` : ''}`;
 }
 
 const RESULT_ICONS: Record<'success' | 'notice' | 'error', IconName> = { success: 'circle-check', notice: 'info', error: 'circle-alert' };
@@ -333,35 +374,75 @@ function showResult(tone: 'success' | 'notice' | 'error', lines: Array<HTMLEleme
   );
 }
 
-function renderResult(result: FinishedSessionInfo): void {
+/** What the result panel was last drawn for: drawn again only when that changes, so its links keep the focus. */
+let resultShown = '';
+
+/** The last result in this tab, or why a start failed; `keys`: those of the chat that is open. */
+function renderLastResult(status: ContentStatus, keys: Array<string | null | undefined>): void {
+  if (status.state !== 'idle' || (startProblem && !keys.includes(startProblem.conversationKey))) startProblem = null;
+  const result = status.state === 'idle' ? status.lastResult : null;
+  if (startProblem) renderStartProblem(startProblem.text);
+  else if (result) renderResult(result, keys.includes(result.conversationKey));
+  else {
+    resultShown = '';
+    setHidden('result-panel', true);
+  }
+}
+
+function renderStartProblem(text: string): void {
+  const key = `start: ${text}`;
+  if (key === resultShown) return;
+  resultShown = key;
+  showResult('error', [el('strong', {}, 'Could not start'), el('div', { className: 'small' }, text)]);
+}
+
+/** `here`: the run was of the chat that is open now. */
+function renderResult(result: FinishedSessionInfo, here: boolean): void {
+  const saved = lastSave?.sessionId === result.sessionId ? lastSave : null;
+  const key = JSON.stringify([result, saved, here]);
+  if (key === resultShown) return;
+  resultShown = key;
   const counters = result.counters;
-  const tone = result.status === 'failed' ? 'error' : result.status === 'completed' ? 'success' : 'notice';
-  const children: Array<HTMLElement | null> = [
-    el('strong', {}, outcomeText(result.status, result.stopReason)),
+  const done = result.status === 'completed';
+  const outcome = runOutcome(result.status, result.stopReason, result.error);
+  const images = imageSummary(counters);
+  // An unfinished run that met nothing new says so, instead of a line of zeros.
+  const nothingNew = !done && counters.inserted + counters.updated === 0 && images === '';
+  const counts = [`${formatNumber(counters.inserted)} new`, `${formatNumber(counters.updated)} updated`, `${formatNumber(counters.unchanged)} already archived`, images];
+  showResult(result.status === 'failed' ? 'error' : done ? 'success' : 'notice', [
+    el('strong', {}, outcome.title),
+    outcome.reason ? el('div', { className: 'small' }, outcome.reason) : null,
+    el('div', { className: 'small' }, nothingNew ? 'Nothing new was captured; the archive is unchanged.' : dotted(counts)),
+    done || nothingNew ? null : el('div', { className: 'small' }, 'Everything captured so far is saved in the archive.'),
+    // The engine's own errors are in the outcome; this one is not about how the run went.
+    result.error?.startsWith(SESSION_END_PROBLEM) ? el('div', { className: 'warning small' }, result.error) : null,
+    ...result.warnings.slice(0, 3).map((warning) => el('div', { className: 'warning small' }, warning)),
+    saveLine(result, saved),
+    outcome.next ? el('div', { className: 'small' }, outcome.next) : null,
     el(
       'div',
-      { className: 'small' },
-      `${formatNumber(counters.inserted)} new · ${formatNumber(counters.updated)} updated · ${formatNumber(counters.unchanged)} already archived${imageSummary(counters)}`,
+      { className: 'small result-link' },
+      archiveLink({ view: 'conversation', key: result.conversationKey }, here ? 'Open this chat in the archive' : 'Open the captured chat in the archive'),
+      saved ? null : unsavedLink(result),
     ),
-    result.error ? el('div', { className: 'small' }, result.error) : null,
-    result.status !== 'completed' && result.mode !== 'visible'
-      ? el('div', { className: 'muted small' }, 'Start it again to continue; parts already archived are passed quickly.')
-      : null,
-    ...result.warnings.slice(0, 3).map((warning) => el('div', { className: 'warning small' }, warning)),
-    saveLine(result),
-    el('div', { className: 'small result-link' }, archiveLink({ view: 'conversation', key: result.conversationKey }, 'Open this chat in the archive')),
-  ];
-  showResult(tone, children);
+  ]);
 }
 
 /** What became of the file the run was to save, or null when it was to save none. */
-function saveLine(result: FinishedSessionInfo): HTMLElement | null {
+function saveLine(result: FinishedSessionInfo, saved: LastSave | null): HTMLElement | null {
   if (!result.save) return null;
-  const saved = lastSave?.sessionId === result.sessionId ? lastSave : null;
   if (saved?.problem) return el('div', { className: 'warning small' }, saved.problem);
   if (saved) return el('div', { className: 'small' }, saved.fileName ? `Saved ${saved.fileName}.` : 'Opened the print dialog to save a PDF.');
   if (result.savingFile) return el('div', { className: 'small' }, `Saving ${fileNoun(result.save)} in a new tab…`);
-  return el('div', { className: 'muted small' }, 'No file was saved, because the capture did not finish. Save a file from the archive only saves what it captured.');
+  return el('div', { className: 'small' }, 'No file was saved, as the capture did not finish.');
+}
+
+/** After a run that saved no file: the file it was to save, of what the archive holds by now. */
+function unsavedLink(result: FinishedSessionInfo): HTMLElement | null {
+  const { save, conversationKey } = result;
+  if (!save || result.savingFile || result.counters.uniqueSeen === 0) return null;
+  const range: TimeRange = { from: result.mode === 'full' ? (result.captureFrom ?? null) : null, to: null };
+  return el('button', { type: 'button', className: 'link small', onclick: () => void openSavePage(conversationKey, save, range) }, `Save ${fileNoun(save)} of what is archived`);
 }
 
 async function renderArchive(status: ContentStatus): Promise<void> {
@@ -372,6 +453,7 @@ async function renderArchive(status: ContentStatus): Promise<void> {
     setHidden('arch-note', true);
     setHidden('resume-box', true);
     setHidden('capture-box', false);
+    renderLastResult(status, []);
     renderCapture({ record: null, conversationKey: null, idle: false });
     return;
   }
@@ -380,8 +462,9 @@ async function renderArchive(status: ContentStatus): Promise<void> {
   const resolution = await repo.resolveConversation(conversation, status.evidence ?? null);
   const record = resolution.record;
   archivedFrom = record?.oldestSortKey ?? null;
+  // What is said of passing the archive depends on it.
+  if (status.state !== 'idle') renderProgress(status);
   renderArchiveNote(resolution, conversation.title);
-  setText('arch-summary', historyLine(record));
   const coverage = record ? coverageStatus(record.coverage, record.newestSortKey) : 'empty';
   renderCapture({ record, conversationKey: conversation.conversationKey, idle: status.state === 'idle' });
 
@@ -393,33 +476,35 @@ async function renderArchive(status: ContentStatus): Promise<void> {
   // Resume takes the capture choices' place while it is offered.
   setHidden('resume-box', !showResume);
   setHidden('capture-box', showResume);
-  if (showResume && resumable) {
-    setText(
-      'resume-text',
-      `${runSubject(resumable.mode, resumable.captureFrom)} (started ${formatDateTime(resumable.startedAt)}) ended early: ${STOP_REASON_LABELS[resumable.stopReason ?? 'interrupted'].toLowerCase()}. ` +
-        `It saw ${formatNumber(resumable.counters.uniqueSeen)} messages (${formatNumber(resumable.counters.inserted)} new)${resumable.counters.oldestSortKey ? `, back to ${formatDate(resumable.counters.oldestSortKey)}` : ''}.` +
-        resumePassing(resumable, record),
-    );
-  }
+  setText('arch-summary', archiveLine(record, { missing: !showResume }));
+  renderLastResult(status, [conversation.conversationKey, record?.conversationKey]);
+  if (showResume && resumable && record) renderResume(resumable, record, !startProblem && status.lastResult?.sessionId === resumable.sessionId);
 }
 
 /**
- * For a full-history run whose archive reaches further back than the run got: resuming starts at
- * the newest message again and passes the archived part quickly before it captures older ones.
+ * The unfinished run that Resume continues: how it ended, how far it got and what is still missing,
+ * with the rest under Details. `told`: its result is right above and has said how it ended.
  */
-function resumePassing(session: SessionRecord, record: ConversationRecord | null): string {
-  const from = record?.oldestSortKey ?? null;
-  if (session.mode !== 'full' || from === null) return '';
-  // The archive has stretches missing: resuming captures them on its way back, not only older messages.
-  const gaps = record ? coverageGaps(record.coverage) : [];
-  const only = gaps[0];
-  if (gaps.length > 1) return ` Resume passes the archived messages quickly, captures the messages missing in its ${gaps.length} gaps, then goes on to the beginning.`;
-  if (only) {
-    return ` Resume passes the archived messages quickly, captures the messages missing between ${formatDate(only.after)} and ${formatDate(only.before)}, then goes on to the beginning.`;
-  }
-  const reached = session.counters.oldestSortKey;
-  if (typeof reached === 'number' && reached <= from) return '';
-  return ` Resume passes the archived messages back to ${formatDate(from)} quickly, then captures older ones.`;
+function renderResume(session: SessionRecord, record: ConversationRecord, told: boolean): void {
+  const outcome = runOutcome(session.status, session.stopReason, session.error);
+  const reason = [outcome.reason, outcome.next].filter(Boolean).join(' ');
+  const missing = missingHistory(record, session);
+  setHidden('resume-head', told);
+  byId('resume-icon').dataset.tone = session.status === 'failed' ? 'error' : 'notice';
+  setText('resume-title', outcome.title);
+  setText('resume-when', formatAgo(session.endedAt ?? session.updatedAt));
+  setText('resume-reason', reason);
+  setHidden('resume-reason', reason === '');
+  setText('resume-captured', capturedText(session.counters));
+  setHidden('resume-captured-row', told);
+  setText('resume-missing', missing ?? '');
+  setHidden('resume-missing-row', missing === null);
+  setHidden('resume-facts', told && missing === null);
+  setText('resume-run', `${runName(session.mode, session.captureFrom)}, started ${formatDateTime(session.startedAt)}.`);
+  setText(
+    'resume-how',
+    `Resuming starts at the newest message, as Teams loads older ones only from there. It passes what is archived quickly, then captures the rest${session.save ? ` and saves ${fileNoun(session.save)}` : ''}.`,
+  );
 }
 
 /**
@@ -514,20 +599,6 @@ function captureText(choice: PopupChoice, rangeStart: number | null): string {
   }
 }
 
-/** One sentence under the choices: what the chosen one captures. */
-function captureHint(choice: PopupChoice, record: ConversationRecord | null): string {
-  const passed = byId<HTMLInputElement>('opt-rescan').checked ? 'parts already archived are read again' : 'parts already archived are passed quickly';
-  if (choice === 'update') {
-    const since = record?.lastUpdate ? `Since the last update, ${formatAgo(record.lastUpdate.at)}.` : 'Since the newest archived message.';
-    const days = settings.updateOverlapDays;
-    return `${since} ${days > 0 ? `Also checks the ${days === 1 ? 'day' : `${days} days`} before again, for edits and late replies.` : 'Stops when it meets archived messages.'}`;
-  }
-  if (choice === 'everything') return `Back to the beginning of the chat; ${passed}.`;
-  const plan = capturePlan(choice, Date.now(), byId<HTMLInputElement>('capture-from').value);
-  if (!plan || plan.rangeStart === null) return 'Choose the first day to capture.';
-  return `From ${formatMoment(plan.rangeStart)} to now; ${passed}.`;
-}
-
 /**
  * The messages to capture, the hint, the file to save and the button. The choice is preset once
  * per chat: new messages when something is archived, else the full history.
@@ -552,10 +623,10 @@ function renderCapture(next?: { record: ConversationRecord | null; conversationK
   setHidden('capture-from-field', choice !== 'from-date');
   dateInput.disabled = !idle;
   dateInput.max = todayValue();
-  const hint = conversationKey === null ? '' : captureHint(choice, record);
+  const plan = capturePlan(choice, Date.now(), dateInput.value);
+  const hint = conversationKey === null ? '' : captureLine(choice, record, plan, byId<HTMLInputElement>('opt-rescan').checked);
   setText('capture-hint', hint);
   setHidden('capture-hint', hint === '');
-  const plan = capturePlan(choice, Date.now(), dateInput.value);
   const save = savingChoice();
   byId<HTMLInputElement>('opt-save').disabled = !idle;
   saveForm?.setDisabled(!idle);
@@ -575,12 +646,18 @@ function savingChoice(): SaveChoices | null {
   return byId<HTMLInputElement>('opt-save').checked && saveForm ? saveForm.value : null;
 }
 
+/** **Include in the file**, which opens from a line that sums it up. */
+function includeList(): HTMLDetailsElement {
+  return byId('save-choices').querySelector('details') as HTMLDetailsElement;
+}
+
 /** The checkbox and the file choices, as last used. */
 async function loadSaveState(): Promise<void> {
   saveForm?.set(await loadSaveChoices());
   try {
-    const stored = await chrome.storage.local.get(SAVE_AFTER_KEY);
+    const stored = await chrome.storage.local.get([SAVE_AFTER_KEY, INCLUDE_OPEN_KEY]);
     byId<HTMLInputElement>('opt-save').checked = stored[SAVE_AFTER_KEY] !== false;
+    includeList().open = stored[INCLUDE_OPEN_KEY] === true;
   } catch {
     byId<HTMLInputElement>('opt-save').checked = true;
   }
@@ -597,8 +674,12 @@ async function saveArchived(): Promise<void> {
   if (!record || !save) return;
   const choice = selectedChoice();
   const plan = choice === 'update' || choice === 'everything' ? null : capturePlan(choice, Date.now(), byId<HTMLInputElement>('capture-from').value);
-  const range: TimeRange = { from: plan?.rangeStart ?? null, to: null };
-  await chrome.tabs.create({ url: chrome.runtime.getURL(`save.html${saveTargetHash({ kind: 'conversation', conversationKey: record.conversationKey, choices: save, range })}`) });
+  await openSavePage(record.conversationKey, save, { from: plan?.rangeStart ?? null, to: null });
+}
+
+/** Opens the save page for what the archive holds of a chat; the popup closes, the side panel stays. */
+async function openSavePage(conversationKey: string, choices: SaveChoices, range: TimeRange): Promise<void> {
+  await chrome.tabs.create({ url: chrome.runtime.getURL(`save.html${saveTargetHash({ kind: 'conversation', conversationKey, choices, range })}`) });
   if (!isPanel) window.close();
 }
 
@@ -611,10 +692,11 @@ function startCapture(): void {
 
 async function start(mode: ScrapeMode, rescan: boolean, resumeOf: string | null, rangeStart: number | null, save: SaveChoices | null): Promise<void> {
   busy = true;
+  startProblem = null;
   try {
     await sendToTab({ type: 'content/start', mode, rescan, resumeOf, rangeStart, save });
   } catch (error) {
-    showResult('error', [el('strong', {}, 'Could not start'), el('div', { className: 'small' }, errorText(error))]);
+    startProblem = { text: errorText(error), conversationKey: captureState.conversationKey };
   } finally {
     busy = false;
     await refresh();
@@ -632,7 +714,10 @@ async function command(type: 'content/pause' | 'content/resume' | 'content/stop'
 function wire(): void {
   placeIcons();
   byId('btn-start').addEventListener('click', startCapture);
-  saveForm = new SaveForm(byId('save-choices'), () => renderCapture());
+  saveForm = new SaveForm(byId('save-choices'), () => renderCapture(), { collapsible: true });
+  includeList().addEventListener('toggle', () => {
+    void chrome.storage.local.set({ [INCLUDE_OPEN_KEY]: includeList().open }).catch(() => undefined);
+  });
   byId('opt-save').addEventListener('change', () => {
     void chrome.storage.local.set({ [SAVE_AFTER_KEY]: byId<HTMLInputElement>('opt-save').checked }).catch(() => undefined);
   });
@@ -670,7 +755,7 @@ function wire(): void {
       await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
       await refresh();
     } catch (error) {
-      showView('message', `Could not connect: ${errorText(error)}. Reload the Teams tab instead.`);
+      showView('message', `Could not connect. Reload the Teams tab instead. (${errorText(error)})`);
     }
   });
   const panelButton = byId('btn-panel');
@@ -691,7 +776,7 @@ function wire(): void {
 
 /** Checks the active tab and shows what it found, or why it could not (never the loading line forever). */
 function checkTab(): void {
-  init().catch((error: unknown) => showView('message', `Could not check this tab: ${errorText(error)}. Close this and open it again.`));
+  init().catch((error: unknown) => showView('message', `Could not check this tab. Close this and open it again. (${errorText(error)})`));
 }
 
 wire();

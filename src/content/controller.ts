@@ -13,6 +13,7 @@ import type { ImageReader, ImageSaveResult } from '../scraper/images';
 import {
   HEARTBEAT_INTERVAL_MS,
   IMAGE_REQUEST_CHARS,
+  SESSION_END_PROBLEM,
   type ActiveSessionInfo,
   type BackgroundRequest,
   type ContentStatus,
@@ -268,7 +269,7 @@ export class ContentController {
       this.lastResult = { ...this.lastResult, savingFile: Boolean(ended?.savingFile) };
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
-      this.lastResult = { ...this.lastResult, error: this.lastResult.error ?? `The session end could not be recorded: ${reason}` };
+      this.lastResult = { ...this.lastResult, error: this.lastResult.error ?? `${SESSION_END_PROBLEM}: ${reason}` };
     }
   }
 
@@ -374,7 +375,7 @@ export class ContentController {
     }
     const message = lastError instanceof Error ? lastError.message : String(lastError);
     if (/context invalidated/i.test(message)) {
-      throw new Error('The extension was reloaded or updated. Reload this Teams tab to continue (progress so far is saved).');
+      throw new Error('The extension was reloaded or updated. Reload this Teams tab to continue.');
     }
     throw lastError instanceof Error ? lastError : new Error(message);
   }

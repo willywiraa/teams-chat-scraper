@@ -165,7 +165,8 @@ const WAITING_NOTICE_MS = 5_000;
 const MAX_FILL_SWEEPS = 3;
 /** Going down to a hole: attempts at the end of the list (waiting for Teams to add newer messages) before giving up. */
 const DESCENT_WAITS = 3;
-const SPLIT_WARNING = 'A gap in the message list could not be closed; archive coverage was split at this point.';
+const SPLIT_WARNING = 'Teams skipped some messages while scrolling, which leaves a gap in the archive. Capture the full history to fill it.';
+const FILL_WARNING = 'A gap remains in the archive, as Teams did not show the messages again. Reload the Teams tab, then capture the full history.';
 
 export function messageSignature(message: ExtractedMessage): string {
   return hashParts([
@@ -493,7 +494,9 @@ class ScrapeEngine {
       return 'filling';
     }
     if (outcome === 'ended') {
-      this.warn('The run could not get back to messages it had passed (Teams showed no newer ones). Reload the Teams tab and capture the full history again to fill the gap.');
+      // Says what the split does, and why filling it did not work.
+      this.unwarn(SPLIT_WARNING);
+      this.warn(FILL_WARNING);
       return 'finish';
     }
     return outcome;
@@ -519,8 +522,7 @@ class ScrapeEngine {
 
   /** The walk up through a hole joined the stretch below it: the run finishes as it was about to. */
   private finishFilled(): EngineResult {
-    const index = this.warnings.indexOf(SPLIT_WARNING);
-    if (index >= 0) this.warnings.splice(index, 1);
+    this.unwarn(SPLIT_WARNING);
     return this.finish('completed', this.fillingFor as StopReason, undefined, false);
   }
 
@@ -904,6 +906,11 @@ class ScrapeEngine {
     const min = Math.min(...keys);
     const max = Math.max(...keys);
     return this.known.some((range) => min >= range.oldest && max <= range.newest);
+  }
+
+  private unwarn(message: string): void {
+    const index = this.warnings.indexOf(message);
+    if (index >= 0) this.warnings.splice(index, 1);
   }
 
   private warn(message: string): void {

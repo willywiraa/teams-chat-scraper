@@ -40,18 +40,33 @@
           <div class="small" id="arch-summary"></div>
           <div class="warning small" id="conv-warning" hidden></div>
           <div class="muted small" id="arch-note" hidden></div>
-          <p class="small" id="nothing-hint" hidden>
-            Nothing found on this page? Open a chat and wait until its messages are shown. If it still finds nothing, reload the Teams tab.
-          </p>
+          <p class="small" id="nothing-hint" hidden></p>
         </div>
 
         <div class="card result" id="result-panel" role="status" hidden></div>
 
         <div id="actions">
           <div id="resume-box" class="card" hidden>
-            <p id="resume-text" class="small"></p>
+            <!-- How the run ended; left out under its own result, which has said it -->
+            <div class="resume-head" id="resume-head">
+              <span class="result-icon" id="resume-icon" data-icon="info"></span>
+              <h3 class="resume-title" id="resume-title"></h3>
+              <span class="muted small" id="resume-when"></span>
+              <p class="small" id="resume-reason"></p>
+            </div>
+            <dl class="facts small" id="resume-facts">
+              <div id="resume-captured-row"><dt>Captured</dt><dd id="resume-captured"></dd></div>
+              <div id="resume-missing-row"><dt>Still missing</dt><dd id="resume-missing"></dd></div>
+            </dl>
             <button type="button" id="btn-resume-session" class="primary wide"><span data-icon="play"></span>Resume extraction</button>
             <button type="button" id="btn-other-capture" class="link small">Start another capture instead</button>
+            <details class="disclosure divided" id="resume-more">
+              <summary><span class="disclosure-chevron" data-icon="chevron-right"></span>Details</summary>
+              <div class="disclosure-body small">
+                <p id="resume-run"></p>
+                <p id="resume-how"></p>
+              </div>
+            </details>
           </div>
           <div id="capture-box">
             <!-- What to capture, and how to read it -->
@@ -77,15 +92,10 @@
                 <label class="field" for="capture-from" id="capture-from-field" hidden><span>From</span><input type="date" id="capture-from" /></label>
               </div>
               <p class="muted small" id="capture-hint"></p>
-              <details class="disclosure divided" id="more">
-                <summary><span class="disclosure-chevron" data-icon="chevron-right"></span>Options</summary>
-                <div class="disclosure-body">
-                  <label class="check" for="opt-rescan">
-                    <input type="checkbox" id="opt-rescan" />
-                    <span>Re-read archived parts at normal speed (picks up edits, deletions and missing pictures)</span>
-                  </label>
-                </div>
-              </details>
+              <div class="check-field">
+                <label class="check" for="opt-rescan"><input type="checkbox" id="opt-rescan" aria-describedby="rescan-hint" /><span>Recheck archived messages</span></label>
+                <p class="hint" id="rescan-hint">Slower, but captures edits, deletions, and missing pictures.</p>
+              </div>
             </div>
             <!-- The file the capture saves: its format, then what it includes -->
             <div class="card popup-group">
@@ -117,21 +127,24 @@
             <div><dt>Updated</dt><dd id="run-updated">0</dd></div>
             <div><dt>Already archived</dt><dd id="run-unchanged">0</dd></div>
           </dl>
-          <div class="muted small log" id="run-detail"></div>
+          <div class="muted small log" id="run-images" hidden></div>
           <div class="small" id="run-save" hidden></div>
-          <p class="small run-tab" id="run-tab" hidden><span id="run-tab-text"></span> <button type="button" id="btn-background" class="link small">Keep it going in other tabs…</button></p>
+          <p class="small" id="run-tab" hidden><span id="run-tab-text"></span> <button type="button" id="btn-background" class="link small">Turn on background capture…</button></p>
           <ul class="warnings small" id="run-warnings" hidden></ul>
           <div class="button-row run-buttons">
             <button type="button" id="btn-pause"><span data-icon="pause"></span>Pause</button>
             <button type="button" id="btn-continue" class="primary" hidden><span data-icon="play"></span>Continue</button>
             <button type="button" id="btn-stop" class="danger"><span data-icon="square"></span>Stop</button>
           </div>
+          <details class="disclosure divided" id="run-more">
+            <summary><span class="disclosure-chevron" data-icon="chevron-right"></span>Details</summary>
+            <div class="disclosure-body"><p class="muted small log" id="run-detail"></p></div>
+          </details>
         </div>
 
         <div class="status-bar" id="status-bar" data-tone="idle">
           <span class="status-dot" aria-hidden="true"></span>
           <span class="status-text"><span id="status-text"></span><span class="status-detail" id="status-detail"></span></span>
-          <span class="status-count" id="status-count" hidden></span>
         </div>
       </section>
     </main>

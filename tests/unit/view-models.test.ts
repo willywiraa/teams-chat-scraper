@@ -1,8 +1,9 @@
 /**
  * What the archive page and the popup show, worked out without a page: routes, the conversation
  * list's search, filter and sorting, summary lines, the archive's totals, the message view and
- * its pages; the backup line; the scrolling speed presets; the theme choice; the popup's run
- * progress; the save form's formats, lines and fixed content; and repeated clicks.
+ * its pages; the backup line; the scrolling speed presets; the theme choice; the popup's line on
+ * what it captures, its run progress, how a run ended and what it left missing; the save form's
+ * formats, lines, summary and fixed content; and repeated clicks.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { FULL_CONTENT, SAVE_FORMATS, type SaveChoices } from '../../src/export/options';
@@ -18,27 +19,32 @@ import {
   withSpeed,
   type ScrollSpeed,
 } from '../../src/shared/settings';
-import type { ConversationRecord } from '../../src/shared/types';
+import type { ConversationRecord, SessionStatus, StopReason } from '../../src/shared/types';
 import { guarded, type AppContext } from '../../src/ui/archive/context';
-import { countOf, formatDate, formatDateTime, formatNumber } from '../../src/ui/common';
+import { countOf, formatDate, formatDateTime, formatMoment, formatNumber } from '../../src/ui/common';
 import { parseLastBackup } from '../../src/ui/last-backup';
 import { parseLastSave } from '../../src/ui/last-save';
-import { CONTENT_FIELDS, fileNoun, FORMAT_NAMES, formatLine, SAVE_CHOICES_KEY, SaveForm } from '../../src/ui/save-form';
+import { CONTENT_FIELDS, fileNoun, FORMAT_NAMES, formatLine, includeSummary, SAVE_CHOICES_KEY, SaveForm } from '../../src/ui/save-form';
 import { applyTheme, nextTheme, normalizeTheme, readTheme, saveTheme, THEME_STORAGE_KEY, themeLabel } from '../../src/ui/theme';
 import {
+  archiveLine,
   archiveTotals,
   archivedPeriod,
   backupLine,
+  capturedText,
+  captureLine,
   conversationDetails,
   earlierPage,
   filterConversations,
   historyLabel,
   historyLine,
   messageView,
+  missingHistory,
   parseRoute,
   pictureBox,
   reachShare,
   routeHash,
+  runOutcome,
   timeline,
   type Route,
 } from '../../src/ui/view-models';
@@ -514,6 +520,98 @@ describe('run progress in the popup', () => {
   });
 });
 
+describe('what the popup says it captures', () => {
+  const now = at(20, 12, 0);
+  const updated = record({ newestSortKey: at(17, 9, 0), lastUpdate: { at: new Date(at(17, 12, 0)).toISOString(), newestSortKey: at(17, 9, 0), sessionId: 's', mode: 'incremental' } as never });
+  const line = (...args: Parameters<typeof captureLine>) => captureLine(...args).replace(/\u00a0/g, ' ');
+
+  it('says when the chat was last updated, for new messages', () => {
+    expect(line('update', updated, { mode: 'incremental', rangeStart: null }, false, now)).toBe('Capture new messages since your last update (3 days ago).');
+    expect(line('update', record({ newestSortKey: at(17, 9, 0), lastUpdate: null as never }), { mode: 'incremental', rangeStart: null }, false, now)).toBe(
+      `Capture messages newer than the last archived one (${formatDate(at(17, 9, 0))}).`,
+    );
+  });
+
+  it('speaks of archived messages only where the capture meets them', () => {
+    expect(line('everything', null, { mode: 'full', rangeStart: null }, false, now)).toBe('Capture everything back to the beginning of the chat.');
+    expect(line('everything', updated, { mode: 'full', rangeStart: null }, false, now)).toBe('Capture everything back to the beginning of the chat. Archived messages are passed quickly.');
+    expect(line('everything', updated, { mode: 'full', rangeStart: null }, true, now)).toMatch(/Archived messages are checked again\.$/);
+    const week = { mode: 'full' as const, rangeStart: at(13, 12, 0) };
+    expect(line('last-7d', updated, week, false, now)).toBe(`Capture messages from ${formatMoment(week.rangeStart)} to now. Archived messages are passed quickly.`);
+    const day = { mode: 'full' as const, rangeStart: at(19, 12, 0) };
+    expect(line('last-24h', updated, day, false, now)).toBe(`Capture messages from ${formatMoment(day.rangeStart)} to now.`);
+    expect(line('from-date', updated, null, false, now)).toBe('Choose the first day to capture.');
+  });
+});
+
+describe('how a run ended', () => {
+  const REASONS: StopReason[] = ['visible-complete', 'reached-top', 'history-complete', 'overlap-reached', 'range-reached', 'user-stop', 'max-steps', 'max-duration', 'no-progress', 'conversation-changed', 'container-lost', 'error', 'interrupted'];
+
+  it('gives every end a short title, and a reason and a next step in whole sentences', () => {
+    for (const status of ['completed', 'stopped', 'failed', 'interrupted'] as SessionStatus[]) {
+      for (const reason of REASONS) {
+        const outcome = runOutcome(status, reason);
+        expect(outcome.title.length, reason).toBeLessThanOrEqual(25);
+        for (const text of [outcome.reason, outcome.next]) if (text !== null) expect(text, reason).toMatch(/^[A-Z].*\.$/);
+      }
+    }
+  });
+
+  it('says it once: no reason after a stop by the user, no second advice to reload', () => {
+    expect(runOutcome('stopped', 'user-stop')).toEqual({ title: 'You stopped the capture', reason: null, next: null });
+    expect(runOutcome('failed', 'error', 'The extension was reloaded or updated. Reload this Teams tab to continue.').next).toBeNull();
+    expect(runOutcome('failed', 'error', 'Disk full')).toEqual({ title: 'Capture failed', reason: 'Disk full.', next: 'Reload the Teams tab before you continue.' });
+  });
+
+  it('calls a closed tab an interruption, also in a run recorded as stopped or without a reason', () => {
+    for (const outcome of [runOutcome('interrupted', 'interrupted'), runOutcome('interrupted', null), runOutcome('stopped', 'interrupted')]) {
+      expect(outcome).toEqual({ title: 'Capture interrupted', reason: 'The Teams tab was closed or reloaded, or Edge was closed.', next: null });
+    }
+  });
+
+  it('counts what it saw, and how many of those were new', () => {
+    expect(capturedText({ uniqueSeen: 2670, inserted: 184, oldestSortKey: at(2, 9, 0) })).toBe(`${formatNumber(2670)} messages (184 new), back to ${formatDate(at(2, 9, 0))}`);
+    expect(capturedText({ uniqueSeen: 1, inserted: 1, oldestSortKey: null })).toBe('1 message');
+    expect(capturedText({ uniqueSeen: 0, inserted: 0, oldestSortKey: null })).toBe('No messages yet');
+  });
+});
+
+describe('what an unfinished run left missing', () => {
+  const range = (from: number, to: number, reachedBeginning = false) => ({ oldest: from, newest: to, reachedBeginning });
+  const day = (n: number) => formatDate(at(n, 9, 0));
+  const archive = (...coverage: ReturnType<typeof range>[]) => ({ coverage, oldestSortKey: coverage[0]?.oldest ?? null });
+  const full = { mode: 'full' as const, captureFrom: null };
+
+  it('names the gap and what lies before the oldest message', () => {
+    const gapped = archive(range(at(3, 9, 0), at(5, 9, 0)), range(at(9, 9, 0), at(20, 9, 0)));
+    expect(missingHistory(gapped, full)).toBe(`${day(5)} to ${day(9)}, and anything before ${day(3)}`);
+    expect(missingHistory(archive(range(at(3, 9, 0), at(20, 9, 0))), full)).toBe(`Anything before ${day(3)}`);
+  });
+
+  it('counts several gaps, and leaves out the beginning once it was reached', () => {
+    const twice = archive(range(at(1, 9, 0), at(2, 9, 0), true), range(at(4, 9, 0), at(5, 9, 0)), range(at(9, 9, 0), at(20, 9, 0)));
+    expect(missingHistory(twice, full)).toBe(`2 gaps from ${day(2)} to ${day(9)}`);
+  });
+
+  it('keeps to the period the run was to capture', () => {
+    const gapped = archive(range(at(3, 9, 0), at(5, 9, 0)), range(at(9, 9, 0), at(20, 9, 0)));
+    expect(missingHistory(gapped, { mode: 'full', captureFrom: at(10, 0, 0) })).toBeNull();
+    expect(missingHistory(archive(range(at(9, 9, 0), at(20, 9, 0))), { mode: 'full', captureFrom: at(6, 9, 0) })).toBe(`${day(6)} to ${day(9)}`);
+    expect(missingHistory(archive(range(at(9, 10, 0), at(20, 9, 0))), { mode: 'full', captureFrom: at(9, 9, 0) })).toBe(`Part of ${day(9)}`);
+  });
+
+  it('says nothing for an update that joined the archive', () => {
+    expect(missingHistory(archive(range(at(9, 9, 0), at(20, 9, 0))), { mode: 'incremental', captureFrom: at(18, 9, 0) })).toBeNull();
+  });
+
+  it('is left out of the chat line where Resume says it', () => {
+    const partial = record({ messageCount: 30, oldestSortKey: at(3, 9, 0), newestSortKey: at(20, 9, 0), coverage: [range(at(3, 9, 0), at(20, 9, 0))] });
+    expect(archiveLine(partial)).toBe(`30 messages · ${day(3)} – ${day(20)}, not back to the start`);
+    expect(archiveLine(partial, { missing: false })).toBe(`30 messages · ${day(3)} – ${day(20)}`);
+    expect(archiveLine(null)).toBe('Not archived yet');
+  });
+});
+
 describe('saving a file', () => {
   it('offers four formats, PDF first, each with a short name and a line saying what it makes', () => {
     expect(SAVE_FORMATS).toEqual(['pdf', 'text', 'json', 'package']);
@@ -530,6 +628,33 @@ describe('saving a file', () => {
     expect(fileNoun({ format: 'text', content: { ...FULL_CONTENT, images: false } })).toBe('a text file');
     expect(fileNoun({ format: 'json', content: FULL_CONTENT })).toBe('a JSON file');
     expect(fileNoun({ format: 'package', content: FULL_CONTENT })).toBe('a ZIP package');
+  });
+
+  it('sums up what the file includes while the list is closed', () => {
+    const none = Object.fromEntries(Object.keys(FULL_CONTENT).map((key) => [key, false])) as unknown as typeof FULL_CONTENT;
+    expect(includeSummary({ format: 'pdf', content: FULL_CONTENT })).toBe('Everything');
+    expect(includeSummary({ format: 'pdf', content: { ...FULL_CONTENT, reactions: false } })).toBe('All except reactions');
+    expect(includeSummary({ format: 'pdf', content: { ...FULL_CONTENT, reactions: false, editHistory: false } })).toBe('All except reactions and edit history');
+    expect(includeSummary({ format: 'pdf', content: { ...none, images: true, replies: true } })).toBe('Pictures, reply context');
+    expect(includeSummary({ format: 'pdf', content: none })).toBe('Messages only');
+    // What JSON always includes counts as included.
+    expect(includeSummary({ format: 'json', content: none })).toBe('File attachments, reply context');
+  });
+
+  it('opens the include list from its summary in the popup, and shows it as it is elsewhere', () => {
+    const root = document.createElement('div');
+    const form = new SaveForm(root, undefined, { collapsible: true });
+    const part = root.querySelector('details')!;
+    expect(part.open).toBe(false);
+    expect(part.querySelector('summary')!.textContent).toBe('Include in the fileEverything');
+    form.set({ format: 'pdf', content: { ...FULL_CONTENT, images: false } });
+    expect(part.querySelector('[data-part="summary"]')!.textContent).toBe('All except pictures');
+    expect(part.querySelectorAll('input[name="save-include"]')).toHaveLength(6);
+
+    const dialog = document.createElement('div');
+    new SaveForm(dialog);
+    expect(dialog.querySelector('details')).toBeNull();
+    expect([...dialog.querySelectorAll('legend')].map((legend) => legend.textContent)).toEqual(['Format', 'Include in the file']);
   });
 
   it('keeps the content a format fixes ticked and disabled, with the note, and remembers the rest', () => {

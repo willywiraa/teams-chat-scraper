@@ -21,7 +21,7 @@ Teams Chat Scraper works only in Teams Web tabs: `teams.microsoft.com`, `teams.c
   - reactions: each emoji, how many people chose it, and whether you did (not who the others are);
   - whether it was edited or deleted, with earlier versions it saw.
 - **Pictures** shown in messages are saved too, unless you turn off *Keep the pictures shown in messages*. Profile pictures are not saved.
-- **If you turn on *Keep capturing while you use other tabs***, it asks Edge to capture the Teams tab during a run, because Edge then keeps drawing the tab while it is hidden. The captured picture is not looked at, saved or sent, sound is not captured, and the capture ends with the run. This is off unless you turn it on, and needs a permission you can take back by turning it off.
+- **If you turn on *Background capture***, it asks Edge to capture the Teams tab during a run, because Edge then keeps drawing the tab while it is hidden. The captured picture is not looked at, saved or sent, sound is not captured, and the capture ends with the run. This is off unless you turn it on, and needs a permission you can take back by turning it off.
 
 It reads only what Teams already shows your account. It never reads your password, sign-in tokens, cookies, Teams' own browser storage or network traffic. It never calls Teams or Microsoft APIs, and it never changes anything in Teams.
 

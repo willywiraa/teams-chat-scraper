@@ -185,6 +185,9 @@ export interface ActiveSessionInfo {
   conversation: ConversationIdentity;
 }
 
+/** How the error begins of a run whose end could not be recorded; the run itself ended as its stop reason says. */
+export const SESSION_END_PROBLEM = 'The end of the capture could not be recorded';
+
 export interface FinishedSessionInfo extends EngineResult {
   sessionId: string;
   mode: ScrapeMode;

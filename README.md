@@ -5,7 +5,7 @@ Teams Chat Scraper is a Microsoft Edge extension that archives your Microsoft Te
 - **Uses your existing sign-in.** There's no Microsoft Graph API, no Entra ID app registration and no admin consent.
 - **Reads only what Teams shows you.** The extension reads the messages Teams renders in the open chat and scrolls that chat upwards like you would, so Teams loads older messages. It never reads tokens, cookies or network traffic, never calls Teams or Microsoft APIs and never changes anything in Teams. If your account can't see a message, the extension can't either. Images are copied from what the open chat displays (see [Images](#images)).
 - **Keeps everything local.** Messages are stored in the extension's IndexedDB in your browser profile. Nothing is sent anywhere.
-- **Can go on in the background.** With one setting on, a capture continues while you use other tabs or minimise Edge (see [Using other tabs during a run](#using-other-tabs-during-a-run)).
+- **Can go on in the background.** With **Background capture** on, a capture continues while you use other tabs or minimise Edge, as long as the Teams tab stays open (see [Background capture](#background-capture)).
 
 Teams Chat Scraper is an independent extension. It is not made by, endorsed by or affiliated with Microsoft. Microsoft Teams is a trademark of the Microsoft group of companies.
 
@@ -29,15 +29,18 @@ After rebuilding, click **Reload** on the extension card in `edge://extensions` 
 ## Archiving a chat
 
 1. In Teams Web, open the chat (1:1, group or meeting chat).
-2. Click the extension icon. The popup shows the chat it found and one line about its archive, for example *1,234 messages · complete back to 3 Jan 2023 · updated 3 days ago*. A warning appears only when you can act on it, such as a chat archived in two entries (with a link to merge them).
-3. Under **Messages to capture**, choose one of the three tiles, then click the button at the bottom of the popup. It names your choice and the file it saves, for example **Capture new messages and save a PDF**.
+2. Click the extension icon. The popup shows the chat it found and one line about its archive, for example *1,234 messages · complete back to 3 Jan 2023*. A warning appears only when you can act on it, such as a chat archived in two entries (with a link to merge them).
+3. Under **Messages to capture**, choose one of the three tiles; the line under them says what it captures (*Capture new messages since your last update (3 days ago).*). Then click the button at the bottom of the popup. It names your choice and the file it saves, for example **Capture new messages and save a PDF**.
 
 | Choice | What it does | Ends when |
 | --- | --- | --- |
 | **New messages** | Archives the messages that arrived since the last update, and reads the 2 days before it again (setting) to pick up edits, deletions and late replies. Preselected once the chat has something archived. | It has re-read back to the last update minus those days, and seen at least 8 archived messages again. |
 | **Date range**, with a **Period** of **24 hours**, **7 days** (the first choice) or **30 days** | Archives the messages of that period. | The start of the period is reached, or it joins archived messages that already reach back that far. |
 | **Date range**, with the **Period** **From a date** | Shows a date field, **From**, and archives the messages from midnight of that day. | As for a period. |
-| **Full history** | Scrolls back to the beginning of the chat and archives everything. Preselected for a chat with nothing archived. Parts already archived are passed quickly, also when the archive is marked complete, so it checks the beginning again. | The beginning of the chat is reached. |
+| **Full history** | Scrolls back to the beginning of the chat and archives everything. Preselected for a chat with nothing archived. Archived messages are passed quickly, also when the archive is marked complete, so it checks the beginning again. | The beginning of the chat is reached. |
+
+**Recheck archived messages**, under the tiles, reads archived stretches again at normal speed, with their images, instead of passing them quickly. It is slower, but captures edits, deletions and missing pictures in older messages. The setting *Recheck archived messages by default* presets it.
+
 Every choice keeps the newer messages it passes on the way, so there is no "to" date: the archive never gets a hole between the period and now.
 
 ### Saving a file
@@ -49,18 +52,18 @@ With **Save a file** ticked (it is the first time; the popup remembers your choi
 - **JSON**: the complete records in one file, which **Import archive…** reads back.
 - **ZIP package**: a ZIP with a Markdown transcript, the records and the pictures as files, for knowledge management systems. **Import archive…** reads it back too.
 
-Under **Include in the file**, tick what it holds: pictures, file attachments, reply context, reactions, system messages and edit history. JSON and the ZIP package always include file attachments and reply context, because they are part of each record. The popup remembers these choices too. [docs/EXPORT_FORMAT.md](docs/EXPORT_FORMAT.md) describes every format.
+**Include in the file** sums up what the file holds (*Everything*, for example) and opens to change it: pictures, file attachments, reply context, reactions, system messages and edit history. JSON and the ZIP package always include file attachments and reply context, because they are part of each record. The popup remembers these choices too, and whether the list was open. [docs/EXPORT_FORMAT.md](docs/EXPORT_FORMAT.md) describes every format.
 
 - The file holds the period captured (the last days, or from a date), or everything archived of the chat (**New messages**, **Full history**).
 - A page of the extension saves it, in a new tab next to Teams, when the capture completes or stops on its own (for example at the maximum run duration). Closing the popup doesn't stop it. After **Stop** or a failure no file is saved.
 - Files go to the browser's downloads. The popup's result names the file once it is saved.
 - **Save a file from the archive only**, under the include list, saves what the archive already holds of the chat (of the period chosen, or all of it) without capturing.
 
-### Options and progress
+### Progress and results
 
-The status bar at the bottom of the popup says whether it reaches the Teams tab and how many messages are on screen; during a run, the phase, the time so far and the messages seen. Under **Options**, **Re-read archived parts at normal speed** reads archived stretches again, with their images, instead of passing them quickly. Use it to pick up edits and deletions in older messages, and pictures that are missing from them. The setting *Re-read archived parts by default* presets it. When the popup finds no chat or no messages, it says what to try.
+The status bar at the bottom of the popup says whether it reaches the Teams tab and how many messages are on screen, or that a capture is running or paused. When the popup finds no chat or no messages, it says what to try.
 
-During a run, the progress and **Stop** take the place of the capture controls. For a period, a bar shows how far back the run has reached; for the full history, whose beginning is unknown until it is reached, the popup says how far back it has got. The popup also says which file the run will save. Afterwards the result says what was captured and saved, and links to the chat in the archive.
+During a run, the progress and **Stop** take the place of the capture controls: the messages **Seen**, **New**, **Updated** and **Already archived**, and the images saved. **Details** holds when the run started, its scroll steps and its gap checks. For a period, a bar shows how far back the run has reached; for the full history, whose beginning is unknown until it is reached, the popup says how far back it has got. The popup also says which file the run will save. Afterwards the result says how the run ended, what was captured, whether it and a file are saved, and what to do next if anything is needed; it links to the chat in the archive. After a run that saved no file, **Save a PDF of what is archived** (or the format you chose) saves what there is.
 
 **The last update** is the most recent run after which the archive held every message, without a gap, from the previous update up to the newest message. Any capture can be one: an update, a period or the full history, also one that was stopped once it got that far. A run that leaves a gap (for example a period of *24 hours* a week after the last update) is not, so the next **New messages** still goes back to the last update and closes the gap. The archive page shows the time of each chat's last update.
 
@@ -68,16 +71,16 @@ While a run is active, the popup shows progress and **Pause**, **Continue** and 
 
 For long chats, click the side panel button at the top right of the popup (next to the archive button). The panel stays open while you work, unlike the popup.
 
-### Using other tabs during a run
+### Background capture
 
 Edge doesn't draw a hidden tab, and Teams then loads no messages, so by default a run pauses while the Teams tab is hidden and continues when you return. To keep it going:
 
-1. Turn on **Keep capturing while you use other tabs** in the settings (the popup's **Keep it going in other tabs…** opens them), allow it when Edge asks, and click **Save settings**.
-2. Start the capture from the extension's toolbar button on the Teams tab. The popup says *Keeps going while you use other tabs.*
+1. Turn on **Background capture** in the settings (during a run, the popup's **Turn on background capture…** opens them), allow it when Edge asks, and click **Save settings**.
+2. Start the capture from the extension's toolbar button on the Teams tab. The popup says *Background capture is on: you can use other tabs or minimise Edge. Keep this tab open.* If it says *Background capture is not active yet*, click the toolbar button on the Teams tab; it starts within 15 seconds.
 
 The Teams tab can be out of sight, but it has to stay open, with the same chat in it:
 
-| During a run you | Setting on | Setting off (default) |
+| During a run you | Background capture on | Background capture off (default) |
 | --- | --- | --- |
 | open another tab, cover Edge with another window, or minimise Edge | The run goes on. | The run pauses, and continues when the Teams tab is shown again. |
 | close or reload the Teams tab | The run is interrupted. | The same. |
@@ -94,10 +97,10 @@ While a capture runs, the extension asks Edge to keep the screen and the compute
 
 ### Resuming
 
-If a run was interrupted, stopped or failed (tab closed or reloaded, browser closed, extension updated), the popup shows **Resume extraction** in the capture button's place the next time you open that chat (**Start another capture instead** shows the capture choices). Resuming repeats the same capture (the same period, the same reading) and continues where the previous run stopped:
+If a run was interrupted, stopped or failed (tab closed or reloaded, browser closed, extension updated), the popup shows **Resume extraction** in the capture button's place the next time you open that chat (**Start another capture instead** shows the capture choices). Above it, the popup says how the run ended, how many messages it captured and what is still missing. Resuming repeats the same capture (the same period, the same reading) and continues where the previous run stopped:
 
-- Through archived parts it takes steps of two screen heights instead of one, and doesn't read their images again. A skipped stretch counts as covered because the archive already holds it without a gap. If a step goes past the end of the archived part, the run steps back and continues normally.
-- Teams loads older history only from the newest message backwards, so a resumed run starts at the newest message again and passes everything newer than where it stopped (the popup says *Passing archived messages, back to …*). That is quick but depends on how fast Teams loads older messages. It captures nothing twice: the counts show those messages as *already archived*.
+- Through archived messages it takes steps of two screen heights instead of one, and doesn't read their images again. A skipped stretch counts as covered because the archive already holds it without a gap. If a step goes past the end of the archived part, the run steps back and continues normally.
+- Teams loads older history only from the newest message backwards, so a resumed run starts at the newest message again and passes everything newer than where it stopped (the popup says *Passing archived messages…* and how far back it is). That is quick but depends on how fast Teams loads older messages. It captures nothing twice: the counts show those messages as *already archived*.
 - Nothing runs while the browser or computer is off. Open the chat again and resume. If the computer only slept or hibernated, the run carries on when it wakes; the time it slept doesn't count toward **Maximum run duration**.
 
 Running any capture again is always safe: messages are never stored twice.
@@ -128,30 +131,30 @@ The pages follow the Windows light or dark theme (*Same as Windows*), or *Light*
 | --- | --- | --- |
 | Scrolling speed | Normal | **Gentle**, **Normal** or **Fast** set the scrolling and waiting values below together (see the table after this one). **Custom** shows when the values under Advanced match no preset. |
 | Maximum run duration | 360 min | Hard limit, so a run can never loop forever. It counts the time the run works: time paused, and time the computer sleeps or hibernates, doesn't count. |
-| Update: days before the last update to check again | 2 | **New messages** (in the popup) reads this many days before the last update again, for edits, deletions and late replies. 0 to 30; 0 stops at the first archived messages. |
+| New messages: days to check again | 2 | **New messages** (in the popup) reads this many days before the last update again, for edits, deletions and late replies. 0 to 30; 0 stops at the first archived messages. |
 | Your display name | (empty) | Teams doesn't show your own name next to your messages. Enter it to record it as their sender. Your messages are marked as yours either way. |
-| Date order used by Teams | auto | Order of numeric dates shown by Teams (for example 1/2/2024). It is used only when no exact timestamp is available. |
+| Date order in Teams | auto | Order of numeric dates shown by Teams (for example 1/2/2024). It is used only when no exact timestamp is available. |
 | Keep the pictures shown in messages | on | Keeps the pictures displayed in messages in the archive while capturing. See [Images](#images). Without them, no saved file can include pictures, whatever **Pictures** says. |
-| Keep capturing while you use other tabs | off | See [Using other tabs during a run](#using-other-tabs-during-a-run). Asks for an optional permission (`tabCapture`). |
-| Pause while the Teams tab is hidden and not kept drawn | on | See above. Off, a run goes on in a hidden tab where Teams loads nothing, and can stop too early. |
+| Background capture | off | Keeps a capture going while another tab is in front or Edge is minimised. See [Background capture](#background-capture). Asks for an optional permission (`tabCapture`). |
+| Pause while the Teams tab is hidden | on | Best left on. Off, a run goes on in a hidden tab where Teams loads nothing, and can stop too early. A background capture does not pause. |
 
-**Advanced** (collapsed)
+**Advanced** (collapsed; in groups: Scrolling, Waiting for Teams, When a capture ends, Reading)
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | Scroll interval while capturing | 600 ms | Minimum time between scroll steps when reading new history. Raise it if Teams loads slowly. At least 250 ms. |
 | Scroll interval through archived parts | 300 ms | Same, while passing through already-archived stretches. |
 | Scroll step | 0.8 | Step size as a fraction of the visible height. It is reduced automatically if a step skips messages. |
-| Smooth scrolling: animation per step | 250 ms | Each step glides instead of jumping (at most 120 ms through archived parts). 0 turns it off. A hidden tab always jumps. |
+| Smooth scrolling per step | 250 ms | Each step glides instead of jumping (at most 120 ms through archived parts). 0 turns it off. A hidden tab always jumps. |
 | Render quiet period | 350 ms | The page must stop changing for this long before a step counts as rendered. |
 | Maximum render wait per step | 6000 ms | Upper limit for that wait. |
 | Wait for older history at the top | 20000 ms | How long each attempt at the top of the list waits for Teams to load older messages. |
 | Attempts at the top before finishing | 6 | Attempts without new messages before the beginning is considered reached. The run waits at least this many times the wait above at the top (2 minutes by default), longer while Teams shows that it is loading or when it has been slow earlier in the run (three times its slowest load), up to 10 minutes. |
 | Steps without new messages before stopping | 25 | Guard against a list that has stopped responding. |
 | Maximum scroll steps per run | 50,000 | Hard limit, like the maximum duration. |
-| Update: archived messages to see again before stopping | 8 | The update also sees at least this many archived messages again. |
+| New messages: archived messages to see again | 8 | **New messages** also sees at least this many archived messages again before it stops. |
 | Largest image to save | 10 MB | Larger images aren't saved; their name and link still are. 1 to 50 MB. |
-| Re-read archived parts by default | off | Presets the popup's **Re-read archived parts at normal speed** (under **Options**). |
+| Recheck archived messages by default | off | Presets the popup's **Recheck archived messages**. |
 | Selector overrides | (empty) | See [When nothing is found](#when-nothing-is-found). **Reset to defaults** and **Insert default selectors** are here too. |
 
 The scrolling speed presets:
@@ -204,9 +207,9 @@ When **Keep the pictures shown in messages** is on (the default), every picture 
 - Teams usually displays a preview size, so the saved copy may be smaller than the original upload.
 - Images the browser doesn't allow the extension to read (shown from another site without permission), images that never finish loading, and images above **Largest image to save** aren't saved. Their name and link are kept, the run counts them as *not saved*, and a warning explains why.
 - Teams shows an empty 1×1 picture until the real one has loaded. The run waits for the real one; a picture that never arrives counts as *not saved*.
-- Versions before 1.12.1 could save that empty picture instead, and kept it for the message even after the real one was read. Version 1.12.1 removes these empty pictures from the archive once, when it is installed, and leaves them out of older files it imports. To get the missing pictures, run **Full history** (or a **Date range**) with **Re-read archived parts** on.
+- Versions before 1.12.1 could save that empty picture instead, and kept it for the message even after the real one was read. Version 1.12.1 removes these empty pictures from the archive once, when it is installed, and leaves them out of older files it imports. To get the missing pictures, run **Full history** (or a **Date range**) with **Recheck archived messages** on.
 - Emoji are kept as text, not as images.
-- A picture is read once per run. Pictures of archived messages that are shown unchanged are taken from the archive instead of being read again; **Re-read archived parts** reads them again.
+- A picture is read once per run. Pictures of archived messages that are shown unchanged are taken from the archive instead of being read again; **Recheck archived messages** reads them again.
 - Saved images are included in JSON files (as base64) and ZIP packages (as files), and restored by **Import archive…**. A PDF shows each picture in its message; a text file with pictures is a ZIP with the pictures as files.
 - Profile pictures (for example of the original sender in a forwarded message) aren't message content and aren't saved.
 
