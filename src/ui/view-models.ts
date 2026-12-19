@@ -501,7 +501,7 @@ export interface LastBackup {
 /** Backup and import's line about the last full backup. */
 export function backupLine(last: LastBackup | null, archived: number, nowMs: number = Date.now()): string {
   if (archived === 0) return 'Nothing to back up yet.';
-  if (!last) return 'No full backup has been made from this browser profile yet.';
+  if (!last) return 'No backup created yet.';
   // Older than 30 days, formatAgo already gives the date.
   const ago = formatAgo(last.at, nowMs);
   const when = ago === formatDate(last.at) ? `on ${formatDateTime(last.at)}` : `${ago} (${formatDateTime(last.at)})`;

@@ -1766,15 +1766,11 @@ td.num button.link {
 
 /* --------------------------------------------------------- archive page */
 
-/* The page's sections, one under the other: Conversations, Backup and import, Settings, About. */
+/* The page's sections, one under the other: Conversations, Backup and import, Settings. */
 .page-section {
   display: grid;
   gap: var(--space-2);
   scroll-margin-top: var(--space-4);
-}
-
-.about-line {
-  max-width: 72ch;
 }
 
 .save-dialog {
@@ -3522,7 +3518,7 @@ body {
       </div>
       <div class="card">
         <div class="backup-row">
-          <p id="A1-backup-status" data-id="backup-status">No full backup has been made from this browser profile yet.</p>
+          <p id="A1-backup-status" data-id="backup-status">No backup created yet.</p>
           <div class="button-row">
             <button type="button" aria-describedby="A1-backup-status" data-id="btn-backup-now"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-download"></use></svg></span>Back up now</button>
             <button type="button" data-action="import"><span class="icon-holder"><svg width="16" height="16" aria-hidden="true" class="icon"><use href="#i-upload"></use></svg></span>Import archive…</button>
@@ -3530,9 +3526,8 @@ body {
         </div>
         <dl class="stats" data-id="archive-stats"><div><dt>Conversations</dt><dd>6</dd></div><div><dt>Messages</dt><dd>3,964</dd></div><div><dt>Saved images</dt><dd>369</dd></div><div><dt>Complete histories</dt><dd>4 of 6</dd></div><div><dt>Space used</dt><dd>11.2 MB</dd></div></dl>
         <p class="muted small">
-          The archive is kept only in this browser profile: removing the extension, or clearing its site data, deletes it. Back up now
-          saves a ZIP package of every chat with everything in it, in a new tab. Import archive… reads a package or a JSON file back,
-          for example to restore a backup or to combine the archives of two browser profiles; importing a file twice changes nothing.
+          Your archive is stored locally. Uninstalling the extension or clearing its data will delete it. Back up your chats as a ZIP
+          file, or import a ZIP or JSON file to restore them. Duplicate messages are skipped.
         </p>
       </div>
     </section>
@@ -3565,11 +3560,6 @@ body {
         </div>
       </form>
     </section>
-    <footer class="muted small about-line">
-      <span data-id="about-version">Teams Chat Scraper, version 1.13.0</span>. An independent extension, not made by or affiliated with Microsoft. Microsoft
-      Teams is a trademark of the Microsoft group of companies. It reads only the chats Teams Web shows you, and keeps them in this
-      browser profile.
-    </footer>
   </div>
       </main>
 </div>
@@ -3634,9 +3624,8 @@ body {
         </div>
         <dl class="stats" data-id="archive-stats"><div><dt>Conversations</dt><dd>0</dd></div><div><dt>Messages</dt><dd>0</dd></div><div><dt>Saved images</dt><dd>0</dd></div><div><dt>Complete histories</dt><dd>0 of 0</dd></div><div><dt>Space used</dt><dd>0 MB</dd></div></dl>
         <p class="muted small">
-          The archive is kept only in this browser profile: removing the extension, or clearing its site data, deletes it. Back up now
-          saves a ZIP package of every chat with everything in it, in a new tab. Import archive… reads a package or a JSON file back,
-          for example to restore a backup or to combine the archives of two browser profiles; importing a file twice changes nothing.
+          Your archive is stored locally. Uninstalling the extension or clearing its data will delete it. Back up your chats as a ZIP
+          file, or import a ZIP or JSON file to restore them. Duplicate messages are skipped.
         </p>
       </div>
     </section>

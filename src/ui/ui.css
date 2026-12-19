@@ -1699,15 +1699,11 @@ td.num button.link {
 
 /* --------------------------------------------------------- archive page */
 
-/* The page's sections, one under the other: Conversations, Backup and import, Settings, About. */
+/* The page's sections, one under the other: Conversations, Backup and import, Settings. */
 .page-section {
   display: grid;
   gap: var(--space-2);
   scroll-margin-top: var(--space-4);
-}
-
-.about-line {
-  max-width: 72ch;
 }
 
 .save-dialog {

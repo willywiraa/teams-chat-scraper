@@ -42,9 +42,9 @@ Build with `npm run build`, click **Reload** on the extension card in `edge://ex
 
 ## Archive page
 
-- [ ] The page shows Conversations, Backup and import, and Settings one under the other, with the version line at the end, and no navigation. `#backup`, `#settings` and `#settings/advanced` (Advanced open) bring their part into view, with the focus on its heading; the addresses `#overview` and `#export` of earlier versions lead to Backup and import.
+- [ ] The page shows Conversations, Backup and import, and Settings one under the other, with nothing after Settings, and no navigation. `#backup`, `#settings` and `#settings/advanced` (Advanced open) bring their part into view, with the focus on its heading; the addresses `#overview` and `#export` of earlier versions lead to Backup and import.
 - [ ] Back and Forward move between the page and a chat's page, and reloading keeps what is shown.
-- [ ] **Backup and import**: the last full backup (*No full backup has been made from this browser profile yet* at first), **Back up now** and **Import archive…**, then the totals, which match the Conversations list, and the space used. **Back up now** opens the save page, which downloads a ZIP package of every chat; afterwards this part says *Last full backup just now* with its totals.
+- [ ] **Backup and import**: the last full backup (*No backup created yet.* at first), **Back up now** and **Import archive…**, then the totals, which match the Conversations list, and the space used. **Back up now** opens the save page, which downloads a ZIP package of every chat; afterwards this part says *Last full backup just now* with its totals.
 - [ ] With an empty archive (a new browser profile): Backup and import says *Nothing to back up yet* with **Back up now** disabled, and the list says what to do next.
 - [ ] **Conversations**: typing in the search narrows the list (try a word of an earlier title); the type filter and the sorting work; the count says *N of M conversations*. A search that matches nothing offers **Show all conversations**, which clears it.
 - [ ] Clicking a chat's name opens its messages, scrolled to the newest at the bottom, with **Back to the top** below it: a heading for each day, the sender's name once for messages from one person less than five minutes apart, replies with their quote, pictures in place (click opens full size), attachments with links, and *Earlier version* under edited messages.
@@ -70,7 +70,6 @@ Build with `npm run build`, click **Reload** on the extension card in `edge://ex
 - [ ] **Background capture**: ticking it makes Edge ask; refused, the box is cleared and the line beside **Save settings** says so; allowed and saved, a capture started from the toolbar button goes on with another tab in front, with Edge covered and with Edge minimised, and the popup says *Background capture is on: you can use other tabs or minimise Edge. Keep this tab open.* Started from the side panel without a click on the toolbar button, it says *Background capture is not active yet* with what to do, and goes on within 15 seconds of the click. After the run the tab is no longer captured. Cleared and saved, the permission is gone from Edge's page for the extension, and runs pause in a hidden tab again.
 - [ ] Settings saved by version 1.5 open unchanged (custom values show as *Custom*).
 - [ ] An out-of-range value is corrected on saving, and the message names it. An invalid selector override is refused, with Advanced opened.
-- [ ] The version line at the end of the page shows *Teams Chat Scraper, version …* with the current version, and the not-affiliated note.
 
 ## Release
 

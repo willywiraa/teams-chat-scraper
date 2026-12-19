@@ -71,7 +71,7 @@ No gradients, glow, glass, background textures or decorative shadows. A shadow i
 | Screen | The one thing that matters most |
 | --- | --- |
 | Popup, side panel | The button in the bar above the status bar, which stays in view and names what it captures and the file it saves (*Capture new messages and save a PDF*); when a run was interrupted, **Resume extraction** in its place, under how the run ended, what it captured and what is still missing. Above it, the choices that lead to it: the messages to capture, then **Save a file** with the format and what to include. During a run, the progress and **Stop** take the capture controls' place. The status bar under it says in one line whether the popup reaches Teams and what the tab shows; during a run only that one is running or paused, as the panel above has its time and counts. |
-| Archive page | The chat list, and the search above it. **Backup and import** and **Settings** follow under it (the header links to all three), and a line with the version ends the page. The actions on a chat are on its own page. |
+| Archive page | The chat list, and the search above it. **Backup and import** and **Settings** follow under it (the header links to all three). The actions on a chat are on its own page. |
 | A conversation | The messages; it opens at the newest one. |
 | Save page | What it is saving and how far it has got, then the result naming the file; for a PDF, the print dialog. |
 | Settings | **Save settings**, for General and Advanced; Advanced stays closed until it is opened. |

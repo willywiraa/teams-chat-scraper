@@ -344,7 +344,7 @@ describe('last full backup', () => {
 
   it('says when there is nothing to back up, or no backup yet', () => {
     expect(backupLine(null, 0, now)).toBe('Nothing to back up yet.');
-    expect(backupLine(null, 2, now)).toBe('No full backup has been made from this browser profile yet.');
+    expect(backupLine(null, 2, now)).toBe('No backup created yet.');
   });
 
   it('says how long ago the last one was made and what it held', () => {
